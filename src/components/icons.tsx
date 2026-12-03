@@ -50,6 +50,20 @@ const ICONS: Record<string, LucideIcon> = {
 
 export const ICON_CHOICES = Object.keys(ICONS);
 
+/** Icons offered for accounts: money-related, so a wallet never shows a dining icon. */
+export const ACCOUNT_ICON_CHOICES = [
+  "wallet",
+  "banknote",
+  "landmark",
+  "credit-card",
+  "piggy-bank",
+  "smartphone",
+  "briefcase",
+  "trending-up",
+  "target",
+  "home",
+] as const;
+
 export function CategoryIcon({
   name,
   color,

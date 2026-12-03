@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, CalendarDays, Check, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
@@ -261,7 +261,7 @@ export function TransactionForm({
         {type !== "transfer" ? (
           <div className="min-h-0 flex-1 overflow-y-auto px-4">
             <p className="sr-only">Category</p>
-            <div className="grid grid-cols-4 gap-2 py-1 sm:grid-cols-5">
+            <div className="grid grid-cols-3 gap-2 py-1 sm:grid-cols-4">
               {visibleCategories.map((c) => {
                 const selected = categoryId === c.id;
                 return (
@@ -270,15 +270,19 @@ export function TransactionForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setCategoryId(selected ? null : c.id)}
-                    className="glass-btn relative flex flex-col items-center gap-1.5 px-1 py-2.5 text-center"
+                    style={
+                      selected
+                        ? { borderColor: c.color, backgroundColor: `color-mix(in srgb, ${c.color} 14%, transparent)` }
+                        : undefined
+                    }
+                    className={`flex min-h-[7.5rem] min-w-0 flex-col items-center gap-2 rounded-2xl border px-1.5 pt-3 pb-2.5 text-center transition active:scale-[0.97] ${
+                      selected ? "border-2" : "border-line bg-surface-2/60 hover:bg-surface-2"
+                    }`}
                   >
-                    <CategoryIcon name={c.icon} color={c.color} className="h-12 w-12 rounded-2xl" />
-                    <span className="line-clamp-2 min-h-[2.25rem] text-[12px] leading-tight font-semibold">{c.name}</span>
-                    {selected && (
-                      <span className="absolute top-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-brand-ink">
-                        <Check className="h-3 w-3" strokeWidth={3} />
-                      </span>
-                    )}
+                    <CategoryIcon name={c.icon} color={c.color} className="h-11 w-11 rounded-xl" />
+                    <span className="w-full text-[12.5px] leading-tight font-semibold break-words text-ink [overflow-wrap:anywhere]">
+                      {c.name}
+                    </span>
                   </button>
                 );
               })}

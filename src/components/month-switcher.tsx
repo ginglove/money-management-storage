@@ -11,7 +11,7 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
         type="button"
         aria-label="Previous month"
         onClick={() => onChange(shiftMonth(month, -1))}
-        className="grid h-10 w-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink"
+        className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -29,7 +29,7 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
         type="button"
         aria-label="Next month"
         onClick={() => onChange(shiftMonth(month, 1))}
-        className="grid h-10 w-10 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink"
+        className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink"
       >
         <ChevronRight className="h-5 w-5" />
       </button>

@@ -1,18 +1,17 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Archive, ArchiveRestore, Banknote, CreditCard, Landmark, PiggyBank, Pencil, Plus, Smartphone, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react";
 import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { AccountForm } from "@/components/account-form";
 import { BankBadge } from "@/components/bank-badge";
+import { getIcon } from "@/components/icons";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged, useLoader } from "@/lib/data-events";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/defaults";
 import { formatMoney } from "@/lib/money";
 import type { AccountRow } from "@/lib/types";
 import { useAuthCurrency } from "@/lib/use-currency";
-
-const TYPE_ICON = { cash: Banknote, bank: Landmark, credit: CreditCard, savings: PiggyBank, ewallet: Smartphone } as const;
 
 export default function AccountsPage() {
   const currency = useAuthCurrency();
@@ -119,7 +118,7 @@ function AccountCard({
   onArchive: () => void;
   onDelete: () => void;
 }) {
-  const Icon = TYPE_ICON[account.type];
+  const Icon = getIcon(account.icon);
   return (
     <li>
       <Card className={`relative overflow-hidden p-5 ${account.archived ? "opacity-70" : ""}`}>
