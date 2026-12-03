@@ -8,7 +8,7 @@ import { api } from "@/lib/client-api";
 import { CurrencyContext } from "@/lib/use-currency";
 import { TransactionForm } from "./transaction-form";
 
-export type ShellUser = { id: string; name: string; email: string; currency: string };
+export type ShellUser = { id: string; name: string; email: string | null; currency: string; isGuest: boolean };
 
 const PRIMARY_LINKS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -79,7 +79,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-medium transition ${
-                  active ? "bg-forest text-forest-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
+                  active ? "bg-brand text-brand-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
                 }`}
               >
                 <item.icon className="h-[18px] w-[18px]" />
@@ -90,7 +90,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         </nav>
         <button
           onClick={() => setAddOpen(true)}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-forest/30 bg-forest/10 px-4 text-sm font-semibold text-forest hover:bg-forest/15"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-4 text-sm font-semibold text-brand hover:bg-brand/15"
         >
           <Plus className="h-4 w-4" /> New transaction
         </button>
@@ -122,6 +122,17 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         </header>
 
         <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
+          {user.isGuest && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+              <p className="text-sm">
+                <span className="font-bold">You are using a guest profile.</span>{" "}
+                <span className="text-muted">Create an account to keep it safe on any device.</span>
+              </p>
+              <Link href="/register" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-bold text-brand-ink hover:brightness-110">
+                Create account
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>
@@ -136,7 +147,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
             <button
               onClick={() => setAddOpen(true)}
               aria-label="New transaction"
-              className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-forest text-forest-ink shadow-lg shadow-forest/30 ring-4 ring-paper transition active:scale-95"
+              className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-brand text-brand-ink shadow-lg shadow-brand/30 ring-4 ring-paper transition active:scale-95"
             >
               <Plus className="h-6 w-6" strokeWidth={2.4} />
             </button>
@@ -156,7 +167,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-forest text-forest-ink">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-brand-ink">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <path d="M4 18V6M4 18h16" />
           <path d="M8 14l4-4 3 3 5-6" />
@@ -189,7 +200,7 @@ function TabLink({ tab, active }: { tab: { href: string; label: string; icon: ty
         href={tab.href}
         aria-current={active ? "page" : undefined}
         className={`mx-auto flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold ${
-          active ? "text-forest" : "text-muted"
+          active ? "text-brand" : "text-muted"
         }`}
       >
         <tab.icon className="h-5 w-5" />

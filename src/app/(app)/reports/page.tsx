@@ -105,9 +105,9 @@ export default function ReportsPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <SummaryTile label="Income" value={formatMoney(data.totals.income, currency)} tone="text-mint" />
-            <SummaryTile label="Spending" value={formatMoney(data.totals.expense, currency)} tone="text-coral" />
-            <SummaryTile label="Net" value={formatMoney(data.totals.net, currency, { signed: true })} tone={data.totals.net >= 0 ? "text-mint" : "text-coral"} />
+            <SummaryTile label="Income" value={formatMoney(data.totals.income, currency)} tone="text-income" />
+            <SummaryTile label="Spending" value={formatMoney(data.totals.expense, currency)} tone="text-spend" />
+            <SummaryTile label="Net" value={formatMoney(data.totals.net, currency, { signed: true })} tone={data.totals.net >= 0 ? "text-income" : "text-spend"} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -124,7 +124,7 @@ export default function ReportsPage() {
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: a.color }} aria-hidden="true" />
                     {a.name}
                   </span>
-                  <span className={`num font-semibold ${a.balance < 0 ? "text-coral" : ""}`}>{formatMoney(a.balance, currency)}</span>
+                  <span className={`num font-semibold ${a.balance < 0 ? "text-spend" : ""}`}>{formatMoney(a.balance, currency)}</span>
                 </li>
               ))}
             </ul>

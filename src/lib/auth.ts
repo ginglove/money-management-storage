@@ -15,9 +15,10 @@ const DUMMY_HASH = "$2a$12$CwTycUXWue0Thq9StjUM0uJ8.CtQUoeq9WNWIUQfw2hZpbPbkBQ2y
 
 export type CurrentUser = {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   currency: string;
+  isGuest: boolean;
 };
 
 export function hashPassword(password: string): Promise<string> {
@@ -84,6 +85,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       email: users.email,
       name: users.name,
       currency: users.currency,
+      isGuest: users.isGuest,
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))

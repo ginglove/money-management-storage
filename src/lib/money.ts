@@ -38,13 +38,15 @@ export function formatMoney(
   currency: string,
   options: { signed?: boolean; compact?: boolean } = {},
 ): string {
-  const locale = LOCALE_BY_CURRENCY[currency] ?? "en-US";
+  // Compact notation uses English abbreviations (K, M, B): the Vietnamese "N" (nghìn)
+  // reads like a typo in summary tiles.
+  const locale = options.compact ? "en-US" : (LOCALE_BY_CURRENCY[currency] ?? "en-US");
   const formatter = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     notation: options.compact ? "compact" : "standard",
     signDisplay: options.signed ? "exceptZero" : "auto",
-    maximumFractionDigits: currencyDecimals(currency),
+    maximumFractionDigits: options.compact ? 1 : currencyDecimals(currency),
   });
   return formatter.format(fromMinor(minor, currency));
 }

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeftRight, CalendarDays, Check, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
-import { fromMinor, toMinor } from "@/lib/money";
+import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
 import { todayString } from "@/lib/dates";
-import { Alert, Button, Field, Input, Modal, Select, Textarea } from "./ui";
-import { CategoryIcon } from "./icons";
+import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad";
+import { CategoryIcon, getIcon } from "./icons";
 
 type TxType = "income" | "expense" | "transfer";
 
-export type AccountOption = { id: string; name: string; archived: boolean };
+export type AccountOption = { id: string; name: string; archived: boolean; type?: string; color?: string; icon?: string };
 export type CategoryOption = { id: string; name: string; kind: "income" | "expense"; color: string; icon: string };
 
 export type EditableTransaction = {
@@ -24,11 +25,18 @@ export type EditableTransaction = {
   categoryId: string | null;
 };
 
-const TYPE_STYLES: Record<TxType, string> = {
-  income: "data-[active=true]:bg-mint data-[active=true]:text-white",
-  expense: "data-[active=true]:bg-coral data-[active=true]:text-white",
-  transfer: "data-[active=true]:bg-sky data-[active=true]:text-white",
+const TYPE_META: Record<TxType, { label: string; solid: string; text: string; soft: string }> = {
+  expense: { label: "Expense", solid: "bg-spend text-white", text: "text-spend", soft: "bg-spend/12" },
+  income: { label: "Income", solid: "bg-income text-white", text: "text-income", soft: "bg-income/12" },
+  transfer: { label: "Transfer", solid: "bg-transfer text-white", text: "text-transfer", soft: "bg-transfer/12" },
 };
+
+const KEYS: (KeypadKey | "")[][] = [
+  ["1", "2", "3"],
+  ["4", "5", "6"],
+  ["7", "8", "9"],
+  ["", "0", "back"],
+];
 
 export function TransactionForm({
   open,
@@ -48,41 +56,43 @@ export function TransactionForm({
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [type, setType] = useState<TxType>(defaultType);
-  const [amount, setAmount] = useState("");
+  const [digits, setDigits] = useState("");
   const [accountId, setAccountId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [occurredOn, setOccurredOn] = useState(todayString());
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Load lookup data and reset the form each time the dialog opens.
+  const decimals = currencyDecimals(currency);
+  const locale = currency === "VND" ? "vi-VN" : "en-US";
+  const meta = TYPE_META[type];
+  const amount = parseTyped(digits);
+
+  // Load wallets and categories, and reset the sheet whenever it opens.
   useEffect(() => {
     if (!open) return;
     setError(null);
-    Promise.all([
-      api<{ accounts: AccountOption[] }>("/api/accounts"),
-      api<{ categories: CategoryOption[] }>("/api/categories"),
-    ])
-      .then(([a, c]) => {
-        const active = a.accounts.filter((x) => !x.archived);
+    api<{ accounts: AccountOption[]; categories: CategoryOption[] }>("/api/lookups")
+      .then((lookup) => {
+        const active = lookup.accounts.filter((a) => !a.archived);
         setAccounts(active);
-        setCategories(c.categories);
+        setCategories(lookup.categories);
         if (editing) {
           setType(editing.type);
-          setAmount(String(fromMinor(editing.amount, currency)));
+          setDigits(String(fromMinor(editing.amount, currency)));
           setAccountId(editing.accountId);
           setToAccountId(editing.toAccountId ?? "");
-          setCategoryId(editing.categoryId ?? "");
+          setCategoryId(editing.categoryId);
           setOccurredOn(editing.occurredOn);
           setNote(editing.note);
         } else {
           setType(defaultType);
-          setAmount("");
+          setDigits("");
           setAccountId(active[0]?.id ?? "");
           setToAccountId(active[1]?.id ?? "");
-          setCategoryId("");
+          setCategoryId(null);
           setOccurredOn(todayString());
           setNote("");
         }
@@ -91,36 +101,55 @@ export function TransactionForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing?.id]);
 
-  const kind = type === "income" ? "income" : "expense";
-  const visibleCategories = categories.filter((c) => c.kind === kind);
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => (type === "income" ? c.kind === "income" : c.kind === "expense")),
+    [categories, type],
+  );
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  // Keyboard support for desktop: digits, dot, Backspace, Enter to save, Escape to close.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === "Escape") onClose();
+      else if (/^\d$/.test(e.key)) setDigits((d) => applyKey(d, e.key as KeypadKey, decimals));
+      else if (e.key === "." || e.key === ",") setDigits((d) => applyKey(d, ".", decimals));
+      else if (e.key === "Backspace") setDigits((d) => applyKey(d, "back", decimals));
+      else if (e.key === "Enter") void save();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, decimals, digits, type, accountId, toAccountId, categoryId, occurredOn, note]);
+
+  function press(key: KeypadKey | "") {
+    if (!key) return;
+    setDigits((d) => applyKey(d, key, decimals));
+  }
+
+  async function save() {
     setError(null);
-    const major = Number(amount.replace(",", "."));
-    if (!Number.isFinite(major) || major <= 0) {
-      setError("Enter an amount greater than zero");
+    if (!amount) {
+      setError("Enter an amount first");
       return;
     }
-    const minor = toMinor(major, currency);
+    if (!accountId) {
+      setError("Choose a wallet");
+      return;
+    }
     if (type === "transfer" && (!toAccountId || toAccountId === accountId)) {
-      setError("Choose two different accounts for a transfer");
+      setError("Choose a different wallet to move money into");
       return;
     }
-
     const fields =
       type === "transfer"
-        ? { amount: minor, note, occurredOn, accountId, toAccountId }
-        : { amount: minor, note, occurredOn, accountId, categoryId: categoryId || null };
+        ? { amount: toMinor(amount, currency), note, occurredOn, accountId, toAccountId }
+        : { amount: toMinor(amount, currency), note, occurredOn, accountId, categoryId };
 
     setSaving(true);
     try {
-      if (editing) {
-        // The transaction type cannot change after creation, so it is not sent on update.
-        await api(`/api/transactions/${editing.id}`, { method: "PATCH", body: fields });
-      } else {
-        await api("/api/transactions", { method: "POST", body: { type, ...fields } });
-      }
+      if (editing) await api(`/api/transactions/${editing.id}`, { method: "PATCH", body: fields });
+      else await api("/api/transactions", { method: "POST", body: { type, ...fields } });
       notifyDataChanged();
       onClose();
     } catch (err) {
@@ -145,126 +174,238 @@ export function TransactionForm({
     }
   }
 
+  if (!open) return null;
+
+  const walletName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "Wallet";
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const amountText = digits === "" ? "0" : formatTyped(digits, locale);
+  const dateLabel =
+    occurredOn === todayString() ? "Today" : occurredOn === shiftDay(todayString(), -1) ? "Yesterday" : occurredOn;
+
   return (
-    <Modal open={open} onClose={onClose} title={editing ? "Edit transaction" : "New transaction"}>
-      <form onSubmit={submit} className="grid gap-4" noValidate>
-        <div role="radiogroup" aria-label="Transaction type" className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
-          {(["expense", "income", "transfer"] as TxType[]).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="radio"
-              aria-checked={type === t}
-              data-active={type === t}
-              disabled={Boolean(editing)}
-              onClick={() => setType(t)}
-              className={`min-h-10 rounded-xl text-sm font-semibold capitalize transition disabled:opacity-60 ${TYPE_STYLES[t]} ${type === t ? "" : "text-muted hover:text-ink"}`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-
-        <Field label={`Amount (${currency})`} htmlFor="tx-amount">
-          <Input
-            id="tx-amount"
-            type="number"
-            inputMode="decimal"
-            step="any"
-            min="0"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="display-num text-2xl"
-            required
-          />
-        </Field>
-
-        {type !== "transfer" && (
-          <Field label="Category" htmlFor="tx-category">
-            <Select id="tx-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">No category</option>
-              {visibleCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={type === "transfer" ? "From account" : "Account"} htmlFor="tx-account">
-            <Select id="tx-account" value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {type === "transfer" ? (
-            <Field label="To account" htmlFor="tx-to-account">
-              <Select id="tx-to-account" value={toAccountId} onChange={(e) => setToAccountId(e.target.value)} required>
-                <option value="">Choose…</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id} disabled={a.id === accountId}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ) : (
-            <Field label="Date" htmlFor="tx-date">
-              <Input id="tx-date" type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} required />
-            </Field>
-          )}
-        </div>
-
-        {type === "transfer" && (
-          <Field label="Date" htmlFor="tx-date-transfer">
-            <Input id="tx-date-transfer" type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} required />
-          </Field>
-        )}
-
-        <Field label="Note" htmlFor="tx-note" hint="Optional, up to 500 characters">
-          <Textarea id="tx-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was it for?" />
-        </Field>
-
-        {type !== "transfer" && categoryId && (
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <CategoryIcon
-              name={categories.find((c) => c.id === categoryId)?.icon ?? "tag"}
-              color={categories.find((c) => c.id === categoryId)?.color ?? "#64748b"}
-              className="h-7 w-7 rounded-xl"
-            />
-            Saved under {categories.find((c) => c.id === categoryId)?.name}
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
+      <button aria-label="Close" className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" onClick={onClose} tabIndex={-1} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={editing ? "Edit transaction" : "Add transaction"}
+        className="sheet-enter relative flex h-[94dvh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-surface shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-[2rem]"
+      >
+        {/* Header: close, type switch, delete */}
+        <div className="flex items-center gap-2 px-4 pt-4">
+          <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+            <X className="h-5 w-5" />
+          </button>
+          <div role="radiogroup" aria-label="Transaction type" className="grid flex-1 grid-cols-3 gap-1 rounded-full bg-surface-2 p-1">
+            {(Object.keys(TYPE_META) as TxType[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={type === t}
+                disabled={Boolean(editing)}
+                onClick={() => {
+                  setType(t);
+                  setCategoryId(null);
+                }}
+                className={`min-h-10 rounded-full text-sm font-bold transition disabled:opacity-60 ${
+                  type === t ? TYPE_META[t].solid : "text-muted hover:text-ink"
+                }`}
+              >
+                {TYPE_META[t].label}
+              </button>
+            ))}
           </div>
-        )}
-
-        {error && <Alert>{error}</Alert>}
-
-        <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           {editing ? (
-            <Button type="button" variant="ghost" onClick={remove} disabled={saving} className="text-coral">
-              Delete
-            </Button>
+            <button onClick={remove} disabled={saving} aria-label="Delete transaction" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-spend">
+              <Trash2 className="h-5 w-5" />
+            </button>
           ) : (
-            <span />
+            <span className="h-11 w-11 shrink-0" aria-hidden="true" />
           )}
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving || accounts.length === 0}>
-              {saving ? "Saving…" : editing ? "Save changes" : "Add transaction"}
-            </Button>
-          </div>
         </div>
-        {accounts.length === 0 && open && (
-          <p className="text-xs text-muted">Create an account first to record transactions.</p>
+
+        {/* Amount */}
+        <div className="px-6 pb-2 pt-3 text-center" aria-live="polite">
+          <p className={`text-sm font-semibold ${meta.text}`}>{currency}</p>
+          <p className={`display-num truncate text-5xl font-bold tracking-tight sm:text-6xl ${digits === "" ? "text-muted/60" : meta.text}`}>
+            {amountText}
+          </p>
+        </div>
+
+        {/* Wallet and date */}
+        <div className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+          <WalletChip
+            label={type === "transfer" ? "From" : "Wallet"}
+            value={walletName(accountId)}
+            options={accounts}
+            selected={accountId}
+            onChange={setAccountId}
+          />
+          {type === "transfer" && (
+            <>
+              <ArrowLeftRight className="mt-3 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              <WalletChip label="To" value={walletName(toAccountId)} options={accounts.filter((a) => a.id !== accountId)} selected={toAccountId} onChange={setToAccountId} />
+            </>
+          )}
+          <label className="flex min-h-14 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-surface-2 px-3 text-sm font-semibold">
+            <CalendarDays className="h-4 w-4 text-muted" aria-hidden="true" />
+            <span>{dateLabel}</span>
+            <span className="sr-only">Date</span>
+            <input type="date" value={occurredOn} onChange={(e) => e.target.value && setOccurredOn(e.target.value)} className="sr-only" />
+          </label>
+        </div>
+
+        {/* Categories */}
+        {type !== "transfer" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">
+            <p className="sr-only">Category</p>
+            <div className="grid grid-cols-4 gap-2 py-1 sm:grid-cols-5">
+              {visibleCategories.map((c) => {
+                const selected = categoryId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setCategoryId(selected ? null : c.id)}
+                    className={`relative flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-center transition ${
+                      selected ? "bg-surface-2 ring-2 ring-brand" : "hover:bg-surface-2"
+                    }`}
+                  >
+                    <CategoryIcon name={c.icon} color={c.color} className="h-12 w-12 rounded-2xl" />
+                    <span className="line-clamp-2 min-h-[2.25rem] text-[12px] leading-tight font-semibold">{c.name}</span>
+                    {selected && (
+                      <span className="absolute top-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-brand-ink">
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 px-6 py-4 text-center text-sm text-muted">
+            Transfers move money between your own wallets. They do not change your spending.
+          </div>
         )}
-      </form>
-    </Modal>
+
+        {/* Note */}
+        <div className="px-4 pt-2">
+          <label className="sr-only" htmlFor="tx-note">
+            Note
+          </label>
+          <input
+            id="tx-note"
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={selectedCategory ? `Note for ${selectedCategory.name}` : "Add a note"}
+            className="min-h-11 w-full rounded-2xl bg-surface-2 px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
+          />
+        </div>
+
+        {/* Keypad */}
+        <div className="grid grid-cols-3 gap-2 px-4 pt-3" role="group" aria-label="Keypad">
+          {KEYS.flat().map((key, i) =>
+            key === "" ? (
+              <button
+                key={`k${i}`}
+                type="button"
+                onClick={() => press("000")}
+                aria-label="Add three zeros"
+                className="min-h-14 rounded-2xl bg-surface-2 text-lg font-bold text-ink hover:brightness-95 active:scale-95"
+              >
+                000
+              </button>
+            ) : key === "back" ? (
+              <button
+                key={`k${i}`}
+                type="button"
+                onClick={() => press("back")}
+                aria-label="Delete last digit"
+                className="grid min-h-14 place-items-center rounded-2xl bg-surface-2 text-ink hover:brightness-95 active:scale-95"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                key={`k${i}`}
+                type="button"
+                onClick={() => press(key)}
+                className="display-num min-h-14 rounded-2xl bg-surface text-2xl font-bold text-ink ring-1 ring-line hover:bg-surface-2 active:scale-95"
+              >
+                {key}
+              </button>
+            ),
+          )}
+        </div>
+
+        {/* Save */}
+        <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {error && (
+            <p role="alert" className="mb-2 rounded-xl bg-danger-bg px-3 py-2 text-center text-sm font-medium text-spend">
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving || !amount || accounts.length === 0}
+            className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 ${meta.solid}`}
+          >
+            {saving ? "Saving..." : editing ? "Save changes" : `Save ${meta.label.toLowerCase()}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}
+          </button>
+          {accounts.length === 0 && <p className="mt-2 text-center text-xs text-muted">Create a wallet first to record money.</p>}
+        </div>
+      </div>
+    </div>
   );
+}
+
+function WalletChip({
+  label,
+  value,
+  options,
+  selected,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: AccountOption[];
+  selected: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <label className="relative flex min-h-14 min-w-[9.5rem] shrink-0 cursor-pointer flex-col justify-center rounded-2xl bg-surface-2 px-3 py-1.5">
+      <span className="text-[11px] font-semibold text-muted">{label}</span>
+      <span className="flex items-center gap-1.5 truncate text-sm font-bold">
+        {(() => {
+          const acc = options.find((o) => o.id === selected);
+          const Icon = getIcon(acc?.icon ?? "wallet");
+          return <Icon className="h-4 w-4 shrink-0" style={{ color: acc?.color ?? "var(--brand)" }} aria-hidden="true" />;
+        })()}
+        <span className="truncate">{value}</span>
+      </span>
+      <select
+        aria-label={label === "Wallet" ? "Wallet" : `${label} account`}
+        value={selected}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function shiftDay(date: string, delta: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
 }

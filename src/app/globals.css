@@ -3,46 +3,56 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. "Paper & Forest": warm paper surfaces, forest-green primary,
- * mint for income, coral for spending, marigold for goals/alerts.
- * Every component uses these semantic tokens, so light and dark mode share markup.
+ * Design tokens, "Sunny Ledger": lilac paper, violet brand, tangerine spending,
+ * mint income, sky transfers, sun for goals. Text colours are the darker variants
+ * so every label passes WCAG AA (4.5:1) on its surface.
  */
 :root {
-  --paper: #f5f3ec;
+  --paper: #f6f4ff;
   --surface: #ffffff;
-  --surface-2: #edeade;
-  --ink: #17231f;
-  --muted: #5b6963;
-  --line: #dcd8ca;
-  --forest: #1f5c4b;
-  --forest-ink: #ffffff;
-  --mint: #1e8a62;
-  --coral: #d2502f;
-  --marigold: #e0a020;
-  --sky: #4f76a8;
-  --danger-bg: #fbe5df;
+  --surface-2: #efecfc;
+  --ink: #1d1a3a;
+  --muted: #5f5b84;
+  --line: #e2ddf6;
+  --brand: #5b3fe0;
+  --brand-ink: #ffffff;
+  --income: #0b8a65;
+  --spend: #c2411c;
+  --transfer: #2663b8;
+  --sun: #f5a524;
+  --sun-ink: #2a1d00;
+  --pink: #d6336c;
+  --hero-from: #5b3fe0;
+  --hero-mid: #9c2fd0;
+  --hero-to: #d6336c;
+  --danger-bg: #fde7e1;
   color-scheme: light;
 }
 
 .dark {
-  --paper: #0e1614;
-  --surface: #16211e;
-  --surface-2: #1d2a26;
-  --ink: #ecf3ef;
-  --muted: #9aaba4;
-  --line: #2b3a35;
-  --forest: #5fc3a0;
-  --forest-ink: #0e1614;
-  --mint: #5fd3a6;
-  --coral: #ff8a70;
-  --marigold: #f5c25c;
-  --sky: #8fb2e3;
-  --danger-bg: #3a221d;
+  --paper: #120f24;
+  --surface: #1c1834;
+  --surface-2: #272149;
+  --ink: #f2f0ff;
+  --muted: #aaa6d0;
+  --line: #36315e;
+  --brand: #a596ff;
+  --brand-ink: #120f24;
+  --income: #4ade9f;
+  --spend: #ff9478;
+  --transfer: #8ec3ff;
+  --sun: #ffc861;
+  --sun-ink: #2a1d00;
+  --pink: #ff7ab0;
+  --hero-from: #4a2fd0;
+  --hero-mid: #7d2bb0;
+  --hero-to: #b8326a;
+  --danger-bg: #3d2420;
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-display: var(--font-display-face), ui-serif, Georgia, serif;
+  --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-body-face), ui-sans-serif, system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -50,12 +60,14 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-forest: var(--forest);
-  --color-forest-ink: var(--forest-ink);
-  --color-mint: var(--mint);
-  --color-coral: var(--coral);
-  --color-marigold: var(--marigold);
-  --color-sky: var(--sky);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-income: var(--income);
+  --color-spend: var(--spend);
+  --color-transfer: var(--transfer);
+  --color-sun: var(--sun);
+  --color-sun-ink: var(--sun-ink);
+  --color-pink: var(--pink);
   --color-danger-bg: var(--danger-bg);
 }
 
@@ -72,9 +84,9 @@
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--forest) 55%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--brand) 60%, transparent);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -90,9 +102,27 @@
   .display-num {
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
   .num {
     font-variant-numeric: tabular-nums;
+  }
+  .hero-gradient {
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, #ffffff 22%, transparent) 0%, transparent 55%),
+      linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
+  }
+  .sheet-enter {
+    animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
   }
 }

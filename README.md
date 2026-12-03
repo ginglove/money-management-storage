@@ -6,8 +6,9 @@ reports with charts and CSV export. Light and dark themes, mobile-first layout.
 
 - **Framework:** Next.js 15 (App Router) + React 19 + TypeScript
 - **Database:** Neon Postgres via Drizzle ORM (`@neondatabase/serverless`, HTTP driver)
-- **Auth:** email + password (bcrypt, cost 12), opaque session token in an `httpOnly` cookie,
-  hashed in the database, 30-day expiry
+- **Auth:** guest-first. Anyone can tap "Start now" and use the app at once; the guest profile
+  becomes a real account later (email + password, bcrypt cost 12) and keeps every entry. Opaque
+  session token in an `httpOnly` cookie, hashed in the database, 30-day expiry
 - **Validation:** zod on every API input; same-origin check on every mutating request
 - **Charts:** Recharts
 - **Hosting:** Vercel
@@ -55,7 +56,8 @@ Money is stored as **integers in the currency's minor unit** (VND: 1 = 1 dong; U
 so no floating point ever touches stored amounts. Every table with user data carries `user_id`,
 and every query filters by the signed-in user.
 
-- `users`, `sessions` (token stored as SHA-256 hash)
+- `users`, `sessions` (token stored as SHA-256 hash). A guest is a user with `is_guest = true`
+  and no email or password; registering upgrades that row in place, so data is never copied.
 - `accounts` (opening balance; balance = opening + income − expense − transfers out + transfers in)
 - `categories` (kind: income | expense)
 - `transactions` (type, amount > 0, account, optional `to_account` for transfers, optional category)
@@ -92,6 +94,20 @@ Prerequisites: Node.js 20+ and a Neon project (free tier is fine).
    npm run dev
    ```
 
+### Demo mode (no database needed)
+
+To look around without Neon, run the demo. It uses an in-process Postgres (PGlite) with the
+same migrations and queries, filled with six months of sample data. Nothing is persisted; data
+resets on each start.
+
+```powershell
+npm run demo
+```
+
+Then open http://localhost:3200. Sign in with `demo@ledgerly.app` / `demo-password`, or tap
+"Start now" to try the guest flow. Demo mode is enabled only by `DEMO_MODE=1` and must never be
+used in production.
+
 ## Scripts
 
 | Command | Purpose |
@@ -104,6 +120,7 @@ Prerequisites: Node.js 20+ and a Neon project (free tier is fine).
 | `npm run db:generate` | Create a new migration after changing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
 | `npm run db:studio` | Drizzle Studio to browse data |
+| `npm run demo` | Build and start the in-memory demo on port 3200 (no database) |
 
 ### API smoke test
 

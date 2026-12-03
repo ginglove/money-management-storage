@@ -102,7 +102,7 @@ export default function BudgetsPage() {
                       <CategoryIcon name={b.categoryIcon} color={b.categoryColor} className="h-9 w-9 rounded-xl" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{b.categoryName}</p>
-                        <p className={`num text-xs ${over ? "font-semibold text-coral" : "text-muted"}`}>
+                        <p className={`num text-xs ${over ? "font-semibold text-spend" : "text-muted"}`}>
                           {over
                             ? `Over by ${formatMoney(b.spent - b.amount, currency)}`
                             : `${formatMoney(Math.max(0, b.amount - b.spent), currency)} left`}
@@ -111,12 +111,12 @@ export default function BudgetsPage() {
                       <span className="num text-sm text-muted">
                         {formatMoney(b.spent, currency)} / {formatMoney(b.amount, currency)}
                       </span>
-                      <button type="button" aria-label={`Remove budget for ${b.categoryName}`} onClick={() => remove(b)} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-coral">
+                      <button type="button" aria-label={`Remove budget for ${b.categoryName}`} onClick={() => remove(b)} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                     <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(ratio * 100))} aria-label={`${b.categoryName} budget used`}>
-                      <div className={`h-full rounded-full transition-[width] ${over ? "bg-coral" : ratio > 0.8 ? "bg-marigold" : "bg-mint"}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+                      <div className={`h-full rounded-full transition-[width] ${over ? "bg-spend" : ratio > 0.8 ? "bg-sun" : "bg-income"}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
                     </div>
                   </li>
                 );

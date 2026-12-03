@@ -7,7 +7,7 @@ import { api, errorMessage } from "@/lib/client-api";
 import { Alert, Button, Field, Input, Select, Card } from "./ui";
 import { SUPPORTED_CURRENCIES } from "@/lib/money";
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({ mode, guestName = null }: { mode: "login" | "register"; guestName?: string | null }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -16,6 +16,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const isRegister = mode === "register";
+  const isUpgrade = isRegister && guestName !== null;
+  const showDemo = !isRegister && process.env.NEXT_PUBLIC_DEMO_MODE === "1";
+
+  function fillDemo() {
+    setEmail("demo@ledgerly.app");
+    setPassword("demo-password");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,14 +44,29 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <Card className="p-7 sm:p-8">
       <div className="mb-6">
-        <p className="display-num text-lg font-semibold text-forest">Ledgerly</p>
-        <h1 className="display-num mt-2 text-3xl font-semibold tracking-tight">
-          {isRegister ? "Start your ledger" : "Welcome back"}
+        <p className="display-num text-lg font-semibold text-brand">Ledgerly</p>
+        <h1 className="display-num mt-2 text-3xl font-bold tracking-tight">
+          {isUpgrade ? "Save your ledger" : isRegister ? "Create your account" : "Welcome back"}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {isRegister ? "Create an account to track every dong, dollar and goal." : "Sign in to see where your money went."}
+          {isUpgrade
+            ? "Your transactions move into this account, so nothing is lost."
+            : isRegister
+              ? "Keep your money in sync on every device."
+              : "Sign in to see where your money went."}
         </p>
       </div>
+
+      {showDemo && (
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+          <span className="text-muted">
+            Demo mode: <span className="font-mono text-ink">demo@ledgerly.app</span>
+          </span>
+          <Button type="button" variant="secondary" className="min-h-9 px-3 text-xs" onClick={fillDemo}>
+            Fill demo login
+          </Button>
+        </div>
+      )}
 
       <form onSubmit={submit} className="grid gap-4" noValidate>
         {isRegister && (
@@ -66,7 +88,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             minLength={isRegister ? 8 : undefined}
           />
         </Field>
-        {isRegister && (
+        {isRegister && !isUpgrade && (
           <Field label="Main currency" htmlFor="currency" hint="Used for all amounts. You can change it later in Settings.">
             <Select id="currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {SUPPORTED_CURRENCIES.map((c) => (
@@ -87,7 +109,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
       <p className="mt-6 text-center text-sm text-muted">
         {isRegister ? "Already have an account? " : "New here? "}
-        <Link href={isRegister ? "/login" : "/register"} className="font-semibold text-forest hover:underline">
+        <Link href={isRegister ? "/login" : "/register"} className="font-semibold text-brand hover:underline">
           {isRegister ? "Sign in" : "Create an account"}
         </Link>
       </p>

@@ -4,32 +4,62 @@ import { getDb } from "@/db";
 import { accounts, budgets, categories, transactions } from "@/db/schema";
 import { shiftMonth, monthRange } from "./dates";
 
-/** Account balance = initial balance + income in − expenses out − transfers out + transfers in. */
+/**
+ * Account balance = initial balance + income in − expenses out − transfers out + transfers in.
+ * Computed from grouped totals rather than correlated subqueries: Drizzle renders column
+ * references unqualified in single-table selects, which made the subqueries match nothing.
+ */
 export async function listAccountsWithBalance(userId: string) {
-  const balance = sql<number>`(
-    ${accounts.initialBalance}
-    + coalesce((select sum(t.amount) from transactions t
-        where t.account_id = ${accounts.id} and t.type = 'income'), 0)
-    - coalesce((select sum(t.amount) from transactions t
-        where t.account_id = ${accounts.id} and t.type in ('expense', 'transfer')), 0)
-    + coalesce((select sum(t.amount) from transactions t
-        where t.to_account_id = ${accounts.id} and t.type = 'transfer'), 0)
-  )`.mapWith(Number);
+  const db = getDb();
+  const [accountRows, byAccount, byTarget] = await Promise.all([
+    db
+      .select({
+        id: accounts.id,
+        name: accounts.name,
+        type: accounts.type,
+        color: accounts.color,
+        icon: accounts.icon,
+        archived: accounts.archived,
+        initialBalance: accounts.initialBalance,
+      })
+      .from(accounts)
+      .where(eq(accounts.userId, userId))
+      .orderBy(accounts.createdAt),
+    db
+      .select({
+        accountId: transactions.accountId,
+        type: transactions.type,
+        total: sql<number>`coalesce(sum(${transactions.amount}), 0)`.mapWith(Number),
+      })
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .groupBy(transactions.accountId, transactions.type),
+    db
+      .select({
+        toAccountId: transactions.toAccountId,
+        total: sql<number>`coalesce(sum(${transactions.amount}), 0)`.mapWith(Number),
+      })
+      .from(transactions)
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, "transfer")))
+      .groupBy(transactions.toAccountId),
+  ]);
 
-  return getDb()
-    .select({
-      id: accounts.id,
-      name: accounts.name,
-      type: accounts.type,
-      color: accounts.color,
-      icon: accounts.icon,
-      archived: accounts.archived,
-      initialBalance: accounts.initialBalance,
-      balance,
-    })
-    .from(accounts)
-    .where(eq(accounts.userId, userId))
-    .orderBy(accounts.createdAt);
+  const movement = new Map<string, number>();
+  const add = (id: string | null, delta: number) => {
+    if (!id) return;
+    movement.set(id, (movement.get(id) ?? 0) + delta);
+  };
+  for (const row of byAccount) {
+    add(row.accountId, row.type === "income" ? row.total : -row.total);
+  }
+  for (const row of byTarget) {
+    add(row.toAccountId, row.total);
+  }
+
+  return accountRows.map((account) => ({
+    ...account,
+    balance: account.initialBalance + (movement.get(account.id) ?? 0),
+  }));
 }
 
 export type TransactionFilters = {

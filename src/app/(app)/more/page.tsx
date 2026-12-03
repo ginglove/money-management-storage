@@ -33,7 +33,7 @@ export default function MorePage() {
         {LINKS.map((l) => (
           <li key={l.href}>
             <Link href={l.href} className="flex min-h-16 items-center gap-4 px-5 py-4 hover:bg-surface-2">
-              <l.icon className="h-5 w-5 text-forest" />
+              <l.icon className="h-5 w-5 text-brand" />
               <span className="flex-1">
                 <span className="block font-semibold">{l.label}</span>
                 <span className="block text-xs text-muted">{l.hint}</span>
@@ -43,7 +43,7 @@ export default function MorePage() {
           </li>
         ))}
       </ul>
-      <button onClick={signOut} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-semibold text-coral hover:bg-surface-2">
+      <button onClick={signOut} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-surface font-semibold text-spend hover:bg-surface-2">
         <LogOut className="h-4 w-4" /> Sign out
       </button>
     </div>

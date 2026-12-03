@@ -141,7 +141,7 @@ function AccountCard({
         </div>
         <p className="mt-4 font-semibold">{account.name}</p>
         <p className="text-xs text-muted">{ACCOUNT_TYPE_LABELS[account.type]}</p>
-        <p className={`display-num mt-3 text-2xl font-semibold ${account.balance < 0 ? "text-coral" : ""}`}>
+        <p className={`display-num mt-3 text-2xl font-semibold ${account.balance < 0 ? "text-spend" : ""}`}>
           {formatMoney(account.balance, currency)}
         </p>
       </Card>
@@ -156,7 +156,7 @@ function IconAction({ label, onClick, children, danger = false }: { label: strin
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 ${danger ? "hover:text-coral" : "hover:text-ink"}`}
+      className={`grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 ${danger ? "hover:text-spend" : "hover:text-ink"}`}
     >
       {children}
     </button>

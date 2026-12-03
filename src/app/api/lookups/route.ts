@@ -11,7 +11,7 @@ export const GET = withApi(async () => {
   const db = getDb();
   const [accountRows, categoryRows] = await Promise.all([
     db
-      .select({ id: accounts.id, name: accounts.name, archived: accounts.archived })
+      .select({ id: accounts.id, name: accounts.name, type: accounts.type, color: accounts.color, icon: accounts.icon, archived: accounts.archived })
       .from(accounts)
       .where(eq(accounts.userId, user.id))
       .orderBy(asc(accounts.createdAt)),

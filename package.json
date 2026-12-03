@@ -14,9 +14,11 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@neondatabase/serverless": "^1.2.2",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",

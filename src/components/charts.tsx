@@ -35,8 +35,8 @@ export function TrendChart({
             contentStyle={{ borderRadius: 16, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}
             formatter={(value, name) => [formatMoney(Number(value), currency), name === "income" ? "Income" : "Expense"]}
           />
-          <Bar dataKey="income" fill="var(--mint)" radius={[8, 8, 0, 0]} maxBarSize={22} />
-          <Bar dataKey="expense" fill="var(--coral)" radius={[8, 8, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="income" fill="var(--income)" radius={[8, 8, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="expense" fill="var(--spend)" radius={[8, 8, 0, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>

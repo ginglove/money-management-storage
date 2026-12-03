@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // PGlite ships WASM; keep it out of the bundler (used only in demo mode).
+  serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
   async headers() {
     return [

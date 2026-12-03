@@ -48,7 +48,7 @@ export function TransactionList({
                   className="flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2 focus-visible:bg-surface-2"
                 >
                   {row.type === "transfer" ? (
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky/15 text-sky">
+                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-transfer/15 text-transfer">
                       <ArrowRight className="h-5 w-5" aria-hidden="true" />
                     </span>
                   ) : (
@@ -68,7 +68,7 @@ export function TransactionList({
                   </span>
                   <span
                     className={`num shrink-0 text-right font-semibold ${
-                      row.type === "income" ? "text-mint" : row.type === "expense" ? "text-coral" : "text-sky"
+                      row.type === "income" ? "text-income" : row.type === "expense" ? "text-spend" : "text-transfer"
                     }`}
                   >
                     {row.type === "income" ? "+" : row.type === "expense" ? "−" : ""}

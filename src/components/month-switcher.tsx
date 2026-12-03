@@ -20,7 +20,7 @@ export function MonthSwitcher({ month, onChange }: { month: string; onChange: (m
           {formatMonthLabel(month)}
         </p>
         {!isCurrent && (
-          <button type="button" onClick={() => onChange(monthOf())} className="text-xs font-medium text-forest hover:underline">
+          <button type="button" onClick={() => onChange(monthOf())} className="text-xs font-medium text-brand hover:underline">
             Back to this month
           </button>
         )}

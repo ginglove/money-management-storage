@@ -34,10 +34,10 @@ export function PageHeader({
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-forest text-forest-ink hover:brightness-110",
+  primary: "bg-brand text-brand-ink hover:brightness-110",
   secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
   ghost: "text-ink hover:bg-surface-2",
-  danger: "bg-coral text-white hover:brightness-110",
+  danger: "bg-spend text-white hover:brightness-110",
 };
 
 export function Button({
@@ -61,7 +61,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
       </label>
       {children}
       {error ? (
-        <p role="alert" className="text-xs text-coral">
+        <p role="alert" className="text-xs text-spend">
           {error}
         </p>
       ) : hint ? (
@@ -72,7 +72,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 const INPUT_BASE =
-  "min-h-11 w-full rounded-2xl border border-line bg-paper px-3.5 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-forest focus:outline-none focus:ring-3 focus:ring-forest/20";
+  "min-h-11 w-full rounded-2xl border border-line bg-paper px-3.5 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${INPUT_BASE} ${props.className ?? ""}`} />;
@@ -152,7 +152,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 
 export function Alert({ children }: { children: ReactNode }) {
   return (
-    <div role="alert" className="rounded-2xl bg-danger-bg px-4 py-3 text-sm text-coral">
+    <div role="alert" className="rounded-2xl bg-danger-bg px-4 py-3 text-sm text-spend">
       {children}
     </div>
   );
@@ -161,7 +161,7 @@ export function Alert({ children }: { children: ReactNode }) {
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 py-10 text-sm text-muted">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-forest" />
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-brand" />
       {label}…
     </div>
   );

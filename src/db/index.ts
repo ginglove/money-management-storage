@@ -12,6 +12,12 @@ let cached: Db | undefined;
  * stateless and works in Vercel serverless / edge runtimes.
  */
 export function getDb(): Db {
+  if (process.env.DEMO_MODE === "1") {
+    // Demo mode: the in-memory database is created by src/instrumentation.ts at startup.
+    const demo = (globalThis as { __ledgerlyDemoDb?: unknown }).__ledgerlyDemoDb;
+    if (!demo) throw new Error("Demo database is not initialised.");
+    return demo as Db;
+  }
   if (!cached) {
     const url = process.env.DATABASE_URL;
     if (!url) {

@@ -6,6 +6,7 @@ import { AuthForm } from "@/components/auth-form";
 export const metadata: Metadata = { title: "Create account" };
 
 export default async function RegisterPage() {
-  if (await getCurrentUser()) redirect("/dashboard");
-  return <AuthForm mode="register" />;
+  const user = await getCurrentUser();
+  if (user && !user.isGuest) redirect("/dashboard");
+  return <AuthForm mode="register" guestName={user?.isGuest ? user.name : null} />;
 }

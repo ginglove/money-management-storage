@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
 
-const display = Fraunces({
+const display = Bricolage_Grotesque({
   subsets: ["latin", "latin-ext"],
   variable: "--font-display-face",
   display: "swap",
@@ -24,8 +24,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f3ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1614" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#120f24" },
   ],
 };
 

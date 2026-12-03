@@ -95,7 +95,7 @@ export default function TransactionsPage() {
           ) : (
             <>
               <MonthSwitcher month={month} onChange={setMonth} />
-              <Button variant="ghost" onClick={() => setAllTime(true)} className="min-h-11 text-forest">
+              <Button variant="ghost" onClick={() => setAllTime(true)} className="min-h-11 text-brand">
                 Show all time
               </Button>
             </>
