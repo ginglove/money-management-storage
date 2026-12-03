@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { Download, Search, SlidersHorizontal } from "lucide-react";
 import { Alert, Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from "@/components/ui";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { TransactionList, type TxRow } from "@/components/transaction-list";
@@ -23,6 +23,7 @@ export default function TransactionsPage() {
   const [categoryId, setCategoryId] = useState("");
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<EditableTransaction | null>(null);
 
@@ -69,7 +70,16 @@ export default function TransactionsPage() {
     setFormOpen(true);
   }
 
-  const activeCategories = (data?.categories ?? []).filter((c) => !type || c.kind === type || type === "transfer");
+  const activeFilters = [type, accountId, categoryId].filter(Boolean).length;
+  function clearFilters() {
+    setType("");
+    setAccountId("");
+    setCategoryId("");
+    setQ("");
+    setLimit(PAGE_SIZE);
+  }
+
+  const activeCategories =(data?.categories ?? []).filter((c) => !type || c.kind === type || type === "transfer");
 
   return (
     <div className="grid gap-6">
@@ -102,11 +112,28 @@ export default function TransactionsPage() {
           )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="relative block sm:col-span-2 lg:col-span-1">
-            <span className="sr-only">Search notes</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE_SIZE); }} placeholder="Search notes" className="pl-10" />
-          </label>
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
+            <label className="relative block min-w-0 flex-1">
+              <span className="sr-only">Search notes</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
+              <Input value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE_SIZE); }} placeholder="Search notes" className="pl-10" />
+            </label>
+            {/* Phones only: the three dropdowns fold away so the list starts on the first screen. */}
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((o) => !o)}
+              aria-expanded={filtersOpen}
+              aria-controls="tx-filters"
+              className="glass-btn inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-semibold text-ink sm:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Filters
+              {activeFilters > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-xs font-bold text-white">{activeFilters}</span>
+              )}
+            </button>
+          </div>
+          <div id="tx-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:contents`}>
           <Select aria-label="Filter by type" value={type} onChange={(e) => { setType(e.target.value); setCategoryId(""); setLimit(PAGE_SIZE); }}>
             <option value="">All types</option>
             <option value="expense">Expenses</option>
@@ -129,6 +156,7 @@ export default function TransactionsPage() {
               </option>
             ))}
           </Select>
+          </div>
         </div>
       </Card>
 
@@ -137,7 +165,11 @@ export default function TransactionsPage() {
       ) : error ? (
         <Alert>{error}</Alert>
       ) : !data || data.transactions.length === 0 ? (
-        <EmptyState title="No transactions match" body="Try another month or clear the filters, or add a new entry." action={<Button onClick={openNew}>Add transaction</Button>} />
+        <EmptyState
+          title="No transactions match"
+          body={activeFilters > 0 || q.trim() ? "Nothing matches these filters this month. Clear them or try another month." : "Nothing recorded this month yet. Add your first entry."}
+          action={activeFilters > 0 || q.trim() ? <Button variant="secondary" onClick={clearFilters}>Clear filters</Button> : <Button onClick={openNew}>Add transaction</Button>}
+        />
       ) : (
         <>
           <p className="text-sm text-muted" aria-live="polite">

@@ -114,10 +114,10 @@ function GoalCard({
             <PiggyBank className="h-5 w-5" />
           </span>
           <div className="flex gap-1">
-            <button type="button" aria-label={`Edit ${goal.name}`} onClick={onEdit} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink">
+            <button type="button" aria-label={`Edit ${goal.name}`} onClick={onEdit} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink">
               <Pencil className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={`Delete ${goal.name}`} onClick={onDelete} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend">
+            <button type="button" aria-label={`Delete ${goal.name}`} onClick={onDelete} className="grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend">
               <Trash2 className="h-4 w-4" />
             </button>
           </div>

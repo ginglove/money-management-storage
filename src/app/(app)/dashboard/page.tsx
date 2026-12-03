@@ -16,6 +16,9 @@ import { monthOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { DashboardData } from "@/lib/types";
 
+// Section header link: 44px tall tap area, pulled back with negative margins so the header row keeps its height.
+const SECTION_LINK = "-my-3 -mr-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-brand hover:underline";
+
 export default function DashboardPage() {
   const [month, setMonth] = useState(() => monthOf());
   const [formOpen, setFormOpen] = useState(false);
@@ -84,7 +87,7 @@ export default function DashboardPage() {
       <section aria-labelledby="wallets-heading" className="grid gap-3">
         <div className="flex items-center justify-between">
           <h2 id="wallets-heading" className="display-num text-xl font-bold">Wallets</h2>
-          <Link href="/accounts" className="inline-flex items-center gap-1 text-sm font-bold text-brand hover:underline">
+          <Link href="/accounts" className={SECTION_LINK}>
             Manage <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
@@ -120,7 +123,7 @@ export default function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="grid content-start gap-6 lg:col-span-2">
-          <Card>
+          <Card className="glass-clear">
             <div className="mb-4">
               <h2 className="display-num text-xl font-bold">Cash flow</h2>
               <p className="text-sm text-muted">Money in and out, last six months</p>
@@ -132,10 +135,10 @@ export default function DashboardPage() {
             )}
           </Card>
 
-          <Card>
+          <Card className="glass-clear">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="display-num text-xl font-bold">Recent</h2>
-              <Link href="/transactions" className="inline-flex items-center gap-1 text-sm font-bold text-brand hover:underline">
+              <Link href="/transactions" className={SECTION_LINK}>
                 See all <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -180,7 +183,9 @@ export default function DashboardPage() {
           <Card>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="display-num text-xl font-bold">Budgets</h2>
-              <Link href="/budgets" className="text-sm font-bold text-brand hover:underline">Manage</Link>
+              <Link href="/budgets" className={SECTION_LINK}>
+                Manage <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
             {data.budgets.length === 0 ? (
               <EmptyState title="No budgets set" body="Give a category a monthly limit and watch the bar fill." action={<Link href="/budgets" className="font-bold text-brand hover:underline">Set a budget</Link>} />
@@ -212,7 +217,9 @@ export default function DashboardPage() {
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="display-num text-xl font-bold">Goals</h2>
-                <Link href="/goals" className="text-sm font-bold text-brand hover:underline">Open</Link>
+                <Link href="/goals" className={SECTION_LINK}>
+                  Manage <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
               <ul className="grid gap-4">
                 {data.goals.slice(0, 3).map((g) => {

@@ -179,7 +179,7 @@ function IconAction({ label, onClick, children, danger = false }: { label: strin
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 ${danger ? "hover:text-spend" : "hover:text-ink"}`}
+      className={`grid h-11 w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 ${danger ? "hover:text-spend" : "hover:text-ink"}`}
     >
       {children}
     </button>
