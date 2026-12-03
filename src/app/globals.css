@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. "Paper & Forest": warm paper surfaces, forest-green primary,
+ * mint for income, coral for spending, marigold for goals/alerts.
+ * Every component uses these semantic tokens, so light and dark mode share markup.
+ */
+:root {
+  --paper: #f5f3ec;
+  --surface: #ffffff;
+  --surface-2: #edeade;
+  --ink: #17231f;
+  --muted: #5b6963;
+  --line: #dcd8ca;
+  --forest: #1f5c4b;
+  --forest-ink: #ffffff;
+  --mint: #1e8a62;
+  --coral: #d2502f;
+  --marigold: #e0a020;
+  --sky: #4f76a8;
+  --danger-bg: #fbe5df;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0e1614;
+  --surface: #16211e;
+  --surface-2: #1d2a26;
+  --ink: #ecf3ef;
+  --muted: #9aaba4;
+  --line: #2b3a35;
+  --forest: #5fc3a0;
+  --forest-ink: #0e1614;
+  --mint: #5fd3a6;
+  --coral: #ff8a70;
+  --marigold: #f5c25c;
+  --sky: #8fb2e3;
+  --danger-bg: #3a221d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-display: var(--font-display-face), ui-serif, Georgia, serif;
+  --font-sans: var(--font-body-face), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-forest: var(--forest);
+  --color-forest-ink: var(--forest-ink);
+  --color-mint: var(--mint);
+  --color-coral: var(--coral);
+  --color-marigold: var(--marigold);
+  --color-sky: var(--sky);
+  --color-danger-bg: var(--danger-bg);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--forest) 55%, transparent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .display-num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.01em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}

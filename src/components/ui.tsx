@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { X } from "lucide-react";
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-3xl border border-line bg-surface p-5 shadow-[0_1px_0_rgba(23,35,31,0.04)] sm:p-6 ${className}`}>
+      {children}
+    </section>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="display-num text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+
+const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-forest text-forest-ink hover:brightness-110",
+  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
+  ghost: "text-ink hover:bg-surface-2",
+  danger: "bg-coral text-white hover:brightness-110",
+};
+
+export function Button({
+  variant = "primary",
+  className = "",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+  return (
+    <button
+      {...props}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${className}`}
+    />
+  );
+}
+
+export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string; children: ReactNode; htmlFor: string }) {
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-ink">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p role="alert" className="text-xs text-coral">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="text-xs text-muted">{hint}</p>
+      ) : null}
+    </div>
+  );
+}
+
+const INPUT_BASE =
+  "min-h-11 w-full rounded-2xl border border-line bg-paper px-3.5 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-forest focus:outline-none focus:ring-3 focus:ring-forest/20";
+
+export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`${INPUT_BASE} ${props.className ?? ""}`} />;
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${INPUT_BASE} pr-8 ${props.className ?? ""}`} />;
+}
+
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`${INPUT_BASE} min-h-20 ${props.className ?? ""}`} />;
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panelRef.current?.querySelector<HTMLElement>("input,select,textarea,button")?.focus();
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
+      <button aria-label="Close dialog" className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={onClose} tabIndex={-1} />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-6"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id={titleId} className="display-num text-xl font-semibold">
+            {title}
+          </h2>
+          <button onClick={onClose} aria-label="Close" className="rounded-full p-2 text-muted hover:bg-surface-2 hover:text-ink">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+  return (
+    <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-line px-6 py-10 text-center">
+      <p className="font-semibold">{title}</p>
+      <p className="max-w-sm text-sm text-muted">{body}</p>
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+export function Alert({ children }: { children: ReactNode }) {
+  return (
+    <div role="alert" className="rounded-2xl bg-danger-bg px-4 py-3 text-sm text-coral">
+      {children}
+    </div>
+  );
+}
+
+export function Spinner({ label = "Loading" }: { label?: string }) {
+  return (
+    <div role="status" className="flex items-center gap-3 py-10 text-sm text-muted">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-forest" />
+      {label}…
+    </div>
+  );
+}

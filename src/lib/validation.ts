@@ -1,0 +1,135 @@
+import { z } from "zod";
+import { DATE_REGEX, MONTH_REGEX, isValidDateString } from "./dates";
+import { SUPPORTED_CURRENCIES } from "./money";
+
+const MAX_MINOR = 1_000_000_000_000_000; // 1e15, safely below Number.MAX_SAFE_INTEGER
+
+const uuid = z.uuid({ message: "Invalid id" });
+const minorAmount = z
+  .number({ message: "Amount must be a number" })
+  .int("Amount must be a whole number")
+  .min(-MAX_MINOR)
+  .max(MAX_MINOR);
+const positiveMinor = minorAmount.positive("Amount must be greater than 0");
+const dateString = z
+  .string()
+  .regex(DATE_REGEX, "Date must be YYYY-MM-DD")
+  .refine(isValidDateString, "Date is not a real calendar date");
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Color must be a hex value like #0f766e");
+const iconName = z.string().regex(/^[a-z0-9-]{1,40}$/, "Invalid icon");
+const note = z.string().trim().max(500, "Note is too long");
+
+export const emailSchema = z.email({ message: "Enter a valid email address" }).max(254);
+export const passwordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password is too long");
+export const currencySchema = z.enum(SUPPORTED_CURRENCIES, { message: "Unsupported currency" });
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+  email: z.string().trim().toLowerCase().pipe(emailSchema),
+  password: passwordSchema,
+  currency: currencySchema.default("VND"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1, "Email is required").max(254),
+  password: z.string().min(1, "Password is required").max(128),
+});
+
+export const profileUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60).optional(),
+    currency: currencySchema.optional(),
+  })
+  .refine((v) => v.name !== undefined || v.currency !== undefined, "Nothing to update");
+
+export const accountInputSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+  type: z.enum(["cash", "bank", "credit", "savings", "ewallet"]).default("cash"),
+  initialBalance: minorAmount.default(0),
+  color: hexColor.default("#0f766e"),
+  icon: iconName.default("wallet"),
+  archived: z.boolean().optional(),
+});
+
+export const categoryInputSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(40),
+  kind: z.enum(["income", "expense"]),
+  color: hexColor.default("#64748b"),
+  icon: iconName.default("tag"),
+});
+
+const transactionBase = {
+  amount: positiveMinor,
+  note,
+  occurredOn: dateString,
+};
+
+export const transactionInputSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("income"),
+    ...transactionBase,
+    accountId: uuid,
+    categoryId: uuid.nullable().optional(),
+  }),
+  z.object({
+    type: z.literal("expense"),
+    ...transactionBase,
+    accountId: uuid,
+    categoryId: uuid.nullable().optional(),
+  }),
+  z
+    .object({
+      type: z.literal("transfer"),
+      ...transactionBase,
+      accountId: uuid,
+      toAccountId: uuid,
+    })
+    .refine((v) => v.accountId !== v.toAccountId, {
+      message: "Source and destination accounts must differ",
+      path: ["toAccountId"],
+    }),
+]);
+
+export const transactionUpdateSchema = z.object({
+  amount: positiveMinor.optional(),
+  note: note.optional(),
+  occurredOn: dateString.optional(),
+  accountId: uuid.optional(),
+  toAccountId: uuid.nullable().optional(),
+  categoryId: uuid.nullable().optional(),
+});
+
+export const budgetInputSchema = z.object({
+  categoryId: uuid,
+  amount: positiveMinor,
+});
+
+export const goalInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "Name is required").max(60),
+    targetAmount: positiveMinor,
+    savedAmount: minorAmount.min(0).default(0),
+    targetDate: dateString.nullable().optional(),
+    color: hexColor.default("#f59e0b"),
+  })
+  .refine((v) => v.savedAmount <= v.targetAmount, {
+    message: "Saved amount cannot exceed the target",
+    path: ["savedAmount"],
+  });
+
+export const goalUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  targetAmount: positiveMinor.optional(),
+  savedAmount: minorAmount.min(0).optional(),
+  targetDate: dateString.nullable().optional(),
+  color: hexColor.optional(),
+});
+
+export const monthSchema = z.string().regex(MONTH_REGEX, "Month must be YYYY-MM");
+export const idSchema = uuid;
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type TransactionInput = z.infer<typeof transactionInputSchema>;
