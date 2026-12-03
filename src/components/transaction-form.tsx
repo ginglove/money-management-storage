@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { ArrowUpDown, Check, ChevronDown, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
-import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
+import { currencyDecimals, formatMoney, fromMinor, toMinor } from "@/lib/money";
 import { todayString } from "@/lib/dates";
 import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad";
 import { BankBadge } from "./bank-badge";
@@ -14,8 +14,8 @@ import { OptionSheet, type SheetOption } from "./option-sheet";
 
 type TxType = "income" | "expense" | "transfer";
 
-export type AccountOption = { id: string; name: string; archived: boolean; type?: string; color?: string; icon?: string };
-export type CategoryOption = { id: string; name: string; kind: "income" | "expense"; color: string; icon: string };
+export type AccountOption = { id: string; name: string; archived: boolean; type?: string; color?: string; icon?: string; balance?: number };
+export type CategoryOption = { id: string; name: string; kind: "income" | "expense"; color: string; icon: string; uses?: number };
 
 export type EditableTransaction = {
   id: string;
@@ -104,8 +104,12 @@ export function TransactionForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing?.id]);
 
+  // Most used first, so the categories people pick every day are under the thumb; ties stay alphabetical.
   const visibleCategories = useMemo(
-    () => categories.filter((c) => (type === "income" ? c.kind === "income" : c.kind === "expense")),
+    () =>
+      categories
+        .filter((c) => (type === "income" ? c.kind === "income" : c.kind === "expense"))
+        .sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0) || a.name.localeCompare(b.name)),
     [categories, type],
   );
 
@@ -172,7 +176,7 @@ export function TransactionForm({
     try {
       if (editing) await api(`/api/transactions/${editing.id}`, { method: "PATCH", body: fields });
       else await api("/api/transactions", { method: "POST", body: { type, ...fields } });
-      notifyDataChanged();
+      notifyDataChanged(savedMessage());
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -181,12 +185,27 @@ export function TransactionForm({
     }
   }
 
+  /** What the toast says after a save: the kind of entry, then amount, wallet and category. */
+  function savedMessage() {
+    const money = formatMoney(toMinor(amount ?? 0, currency), currency);
+    const wallet = accounts.find((a) => a.id === accountId)?.name;
+    const category = categories.find((c) => c.id === categoryId)?.name;
+    const parts =
+      type === "transfer"
+        ? [money, `${wallet ?? "Wallet"} → ${accounts.find((a) => a.id === toAccountId)?.name ?? "Wallet"}`]
+        : [money, wallet, category];
+    return {
+      title: editing ? "Changes saved" : `${meta.label} saved`,
+      detail: parts.filter(Boolean).join(" · "),
+    };
+  }
+
   async function remove() {
     if (!editing || !window.confirm("Delete this transaction? This cannot be undone.")) return;
     setSaving(true);
     try {
       await api(`/api/transactions/${editing.id}`, { method: "DELETE" });
-      notifyDataChanged();
+      notifyDataChanged({ title: "Transaction deleted" });
       onDeleted?.();
       onClose();
     } catch (err) {
@@ -210,10 +229,10 @@ export function TransactionForm({
         role="dialog"
         aria-modal="true"
         aria-label={editing ? "Edit transaction" : "Add transaction"}
-        className="sheet-enter glass-elevated glass-sheet relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
+        className="sheet-enter glass-elevated glass-sheet relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-x-hidden overflow-y-auto overscroll-contain rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
       >
         {/* Header: close, type switch, delete */}
-        <div className="flex shrink-0 items-center gap-2 px-4 pt-4">
+        <div className={`flex shrink-0 items-center gap-2 px-4 pt-4 short:pt-3`}>
           <button onClick={onClose} aria-label="Close" className="glass-key grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
             <X className="h-5 w-5" />
           </button>
@@ -248,9 +267,9 @@ export function TransactionForm({
         </div>
 
         {/* Amount */}
-        <div className="shrink-0 px-6 pb-2 pt-3 text-center" aria-live="polite">
+        <div className={`shrink-0 px-6 pb-2 pt-3 text-center short:pt-1`} aria-live="polite">
           <p className={`text-sm font-semibold ${meta.text}`}>{currency}</p>
-          <p className={`display-num truncate text-5xl font-bold tracking-tight sm:text-6xl ${digits === "" ? "text-ink/70" : meta.text}`}>
+          <p className={`display-num truncate text-5xl font-bold tracking-tight short:text-4xl sm:text-6xl ${digits === "" ? "text-ink/70" : meta.text}`}>
             {amountText}
           </p>
         </div>
@@ -264,6 +283,7 @@ export function TransactionForm({
               account={accounts.find((a) => a.id === accountId)}
               value={accountId}
               options={accounts}
+              currency={currency}
               onChange={pickFrom}
               hasSwap={type === "transfer"}
             />
@@ -274,6 +294,7 @@ export function TransactionForm({
                 account={accounts.find((a) => a.id === toAccountId)}
                 value={toAccountId}
                 options={accounts.filter((a) => a.id !== accountId)}
+                currency={currency}
                 onChange={setToAccountId}
               />
             )}
@@ -293,10 +314,12 @@ export function TransactionForm({
 
         {/* Categories */}
         {type !== "transfer" ? (
-          <div className="min-h-0 flex-1 overflow-y-auto px-4">
+          // min-h keeps the selected tile's frame from being clipped when a short screen squeezes the sheet.
+          <div className={`min-h-[7.5rem] flex-1 overflow-y-auto px-4 short:min-h-[6.5rem]`}>
             <p className="sr-only">Category</p>
             {/* One horizontal row: the categories never clip against the keypad, and a peeking tile signals more. */}
-            <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-2 pb-3 [scrollbar-width:none]">
+            {/* scroll-px-4: snapping aligns a tile to the padded edge, not the raw edge, so the first tile keeps its 16px gutter. */}
+            <div className="-mx-4 flex scroll-px-4 snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-2 pb-3 [scrollbar-width:none]">
               {visibleCategories.map((c) => {
                 const selected = categoryId === c.id;
                 const Icon = getIcon(c.icon);
@@ -327,7 +350,7 @@ export function TransactionForm({
                       )}
                     </span>
                     <span
-                      className={`line-clamp-2 min-h-[2.25rem] w-full text-[11px] leading-tight break-words ${
+                      className={`line-clamp-2 min-h-[2.25rem] short:min-h-[1.25rem] w-full text-[11px] leading-tight break-words ${
                         selected ? "font-bold text-ink" : "font-semibold text-muted"
                       }`}
                     >
@@ -361,7 +384,7 @@ export function TransactionForm({
         </div>
 
         {/* Keypad */}
-        <div className="grid shrink-0 grid-cols-3 gap-2 px-4 pt-3" role="group" aria-label="Keypad">
+        <div className={`grid shrink-0 grid-cols-3 gap-2 px-4 pt-3 short:pt-2`} role="group" aria-label="Keypad">
           {KEYS.flat().map((key, i) =>
             key === "" ? (
               <button
@@ -369,7 +392,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("000")}
                 aria-label="Add three zeros"
-                className="glass-key min-h-12 text-lg font-bold text-ink"
+                className={`glass-key min-h-12 short:min-h-10 text-lg font-bold text-ink`}
               >
                 000
               </button>
@@ -379,7 +402,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("back")}
                 aria-label="Delete last digit"
-                className="glass-key grid min-h-12 place-items-center text-ink"
+                className={`glass-key grid min-h-12 short:min-h-10 place-items-center text-ink`}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -388,7 +411,7 @@ export function TransactionForm({
                 key={`k${i}`}
                 type="button"
                 onClick={() => press(key)}
-                className="glass-key display-num min-h-12 text-2xl font-semibold text-ink"
+                className={`glass-key display-num min-h-12 short:min-h-10 text-2xl font-semibold text-ink`}
               >
                 {key}
               </button>
@@ -397,7 +420,7 @@ export function TransactionForm({
         </div>
 
         {/* Save */}
-        <div className="shrink-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className={`shrink-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] short:pt-2 short:pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
           {error && (
             <p role="alert" className="mb-2 rounded-xl bg-danger-bg px-3 py-2 text-center text-sm font-medium text-spend">
               {error}
@@ -407,7 +430,7 @@ export function TransactionForm({
             type="button"
             onClick={save}
             disabled={saving || accounts.length === 0}
-            className="save-btn flex min-h-14 w-full items-center justify-center gap-2 text-base font-semibold transition"
+            className={`save-btn flex min-h-14 short:min-h-12 w-full items-center justify-center gap-2 text-base font-semibold transition`}
           >
             {saving ? "Saving..." : editing ? "Save changes" : `Save ${meta.label.toLowerCase()}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}
           </button>
@@ -436,9 +459,11 @@ function WalletRow({
   account,
   value,
   options,
+  currency,
   onChange,
   hasSwap = false,
 }: {
+  currency: string;
   label: string;
   ariaLabel: string;
   account?: AccountOption;
@@ -461,6 +486,7 @@ function WalletRow({
     return {
       value: o.id,
       label: o.name,
+      hint: o.balance === undefined ? undefined : formatMoney(o.balance, currency),
       // Fixed column: logos differ in width, and the wallet names must still line up.
       leading: (
         <span className="flex w-[68px] shrink-0 items-center justify-center">
@@ -479,7 +505,7 @@ function WalletRow({
     };
   });
   return (
-    <div className={`relative flex min-h-16 items-center gap-3 py-2 pl-4 ${hasSwap ? "pr-16" : "pr-4"}`}>
+    <div className={`relative flex min-h-16 short:min-h-14 items-center gap-3 py-2 pl-4 ${hasSwap ? "pr-16" : "pr-4"}`}>
       <BankBadge
         name={account?.name ?? ""}
         color={account?.color}

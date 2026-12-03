@@ -58,7 +58,7 @@ export default function BudgetsPage() {
       await api("/api/budgets", { method: "POST", body: { categoryId, amount: toMinor(major, currency) } });
       setCategoryId("");
       setAmount("");
-      notifyDataChanged();
+      notifyDataChanged({ title: "Budget saved", detail: "Applies to every month until you change it" });
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -70,7 +70,7 @@ export default function BudgetsPage() {
     if (!window.confirm(`Remove the budget for ${b.categoryName}?`)) return;
     try {
       await api(`/api/budgets/${b.id}`, { method: "DELETE" });
-      notifyDataChanged();
+      notifyDataChanged({ title: "Budget removed", detail: b.categoryName });
     } catch (err) {
       setFormError(errorMessage(err));
     }

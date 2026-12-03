@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowLeftRight, ChartPie, EllipsisVertical, LayoutDashboard, LogOut, Moon, Plus, Sun, Target, Wallet, PiggyBank, Tags, Settings } from "lucide-react";
 import { api } from "@/lib/client-api";
 import { CurrencyContext } from "@/lib/use-currency";
+import { ToastHost } from "./toast-host";
 import { TransactionForm } from "./transaction-form";
 
 export type ShellUser = { id: string; name: string; email: string | null; currency: string; isGuest: boolean };
@@ -166,6 +167,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
       </div>
 
       <TransactionForm open={addOpen} onClose={() => setAddOpen(false)} currency={user.currency} />
+      <ToastHost />
     </div>
     </CurrencyContext.Provider>
   );

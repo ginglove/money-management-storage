@@ -54,7 +54,7 @@ export function CategoryForm({
       } else {
         await api("/api/categories", { method: "POST", body });
       }
-      notifyDataChanged();
+      notifyDataChanged({ title: editing ? "Category updated" : "Category created", detail: name });
       onClose();
     } catch (err) {
       setError(errorMessage(err));

@@ -28,7 +28,7 @@ export default function CategoriesPage() {
     setActionError(null);
     try {
       await api(`/api/categories/${c.id}`, { method: "DELETE" });
-      notifyDataChanged();
+      notifyDataChanged({ title: "Category deleted", detail: c.name });
     } catch (err) {
       setActionError(errorMessage(err));
     }
