@@ -28,8 +28,14 @@ const MOBILE_TABS = [
   { href: "/more", label: "More", icon: EllipsisVertical },
 ];
 
+// Pages reached from the More tab on phones: More stays highlighted while you are on any of them.
+const MORE_PATHS = ["/accounts", "/goals", "/reports", "/categories", "/settings"];
+
 function isActive(pathname: string, href: string) {
-  return pathname === href || (href !== "/more" && pathname.startsWith(`${href}/`));
+  if (href === "/more") {
+    return pathname === "/more" || MORE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function useTheme() {
@@ -110,7 +116,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 
       <div className="min-w-0">
         {/* Mobile top bar: a floating glass pill */}
-        <header className="glass sticky top-3 z-30 mx-3 mt-3 flex items-center justify-between rounded-full py-2 pl-3 pr-2 lg:hidden">
+        <header className="mirror-glass sticky top-3 z-30 mx-3 mt-3 flex items-center justify-between rounded-full py-2 pl-3 pr-2 lg:hidden">
           <Brand compact />
           <div className="flex gap-2">
             <IconButton label={theme.dark ? "Switch to light mode" : "Switch to dark mode"} onClick={theme.toggle}>
@@ -119,7 +125,8 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
+        {/* 108px clears the floating dock; the safe-area inset is added on iPhones with a home indicator. */}
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-[calc(108px+env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
           {user.isGuest && (
             <div className="glass mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-sm">
@@ -138,7 +145,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 
       {/* Mobile tab bar: a floating glass capsule with a detached add orb */}
       <div className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 flex items-center gap-2.5 lg:hidden">
-        <nav aria-label="Mobile" className="glass-elevated flex-1">
+        <nav aria-label="Mobile" className="mirror-glass flex-1 rounded-full">
           <ul className="grid h-[66px] grid-cols-4 items-center p-1.5">
             {MOBILE_TABS.map((t) => (
               <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} />
@@ -150,9 +157,9 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           onClick={() => setAddOpen(true)}
           aria-label="New transaction"
           aria-haspopup="dialog"
-          className="glass-elevated grid h-[66px] w-[66px] shrink-0 place-items-center rounded-full transition active:scale-95"
+          className="mirror-glass grid h-[66px] w-[66px] shrink-0 place-items-center rounded-full transition active:scale-95"
         >
-          <span className="save-btn grid h-12 w-12 place-items-center rounded-full">
+          <span className="glossy-orb grid h-12 w-12 place-items-center rounded-full">
             <Plus className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
           </span>
         </button>
@@ -199,7 +206,7 @@ function TabLink({ tab, active }: { tab: { href: string; label: string; icon: ty
       <Link
         href={tab.href}
         aria-current={active ? "page" : undefined}
-        className="lens flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-semibold text-muted aria-[current=page]:text-brand"
+        className="lens flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-semibold text-muted aria-[current=page]:font-bold aria-[current=page]:text-[#1d4ed8] dark:aria-[current=page]:text-[#93b4ff]"
       >
         <tab.icon className="h-5 w-5" />
         {tab.label}

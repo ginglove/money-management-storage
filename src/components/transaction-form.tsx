@@ -126,6 +126,7 @@ export function TransactionForm({
 
   function press(key: KeypadKey | "") {
     if (!key) return;
+    setError(null);
     setDigits((d) => applyKey(d, key, decimals));
   }
 
@@ -149,7 +150,8 @@ export function TransactionForm({
   async function save() {
     setError(null);
     if (!amount) {
-      setError("Enter an amount first");
+      // Digits typed into the note field are the most common cause: point the user to the keypad.
+      setError(/\d/.test(note) ? "Enter the amount with the keypad, not in the note" : "Enter an amount first");
       return;
     }
     if (!accountId) {
@@ -396,7 +398,7 @@ export function TransactionForm({
           <button
             type="button"
             onClick={save}
-            disabled={saving || !amount || accounts.length === 0}
+            disabled={saving || accounts.length === 0}
             className="save-btn flex min-h-14 w-full items-center justify-center gap-2 text-base font-semibold transition"
           >
             {saving ? "Saving..." : editing ? "Save changes" : `Save ${meta.label.toLowerCase()}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}

@@ -2,6 +2,22 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Glossy mirror-glass tokens for the top header and bottom dock. */
+:root {
+  --bg-sky-top: #b8d4ff;
+  --bg-sky-bottom: #7baeff;
+  /* Slightly clearer than the first pass so coloured cards read through the bars. */
+  --glass-sheen-start: rgba(255, 255, 255, 0.42);
+  --glass-sheen-mid: rgba(255, 255, 255, 0.1);
+  --glass-sheen-end: rgba(255, 255, 255, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-blur: blur(18px) saturate(160%);
+  --flare-white: rgba(255, 255, 255, 0.95);
+  --ink-primary: #0f172a;
+  --ink-secondary: #1e293b;
+  --accent-blue: #1d5fe8;
+}
+
 /*
  * Design tokens: iOS 26 Soft Liquid Glass. Frosted, refractive panels over a
  * soft wallpaper mesh, Nunito for headings and figures, Plus Jakarta Sans for
@@ -13,7 +29,7 @@
   --surface: rgb(255 255 255 / 0.56);
   --surface-2: rgb(120 140 190 / 0.14);
   --ink: #0f1426;
-  --muted: #4b5574;
+  --muted: #334155;
   --line: rgb(255 255 255 / 0.78);
   --brand: #0071e3;
   --brand-ink: #ffffff;
@@ -192,6 +208,11 @@
     backdrop-filter: blur(22px) saturate(210%) contrast(104%);
   }
   .glass { background: var(--lg-fill); }
+  /* Clearer content card: less white so the wallpaper gradient shows through. Text stays on ink and muted. */
+  .glass.glass-clear {
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.08) 52%, rgb(255 255 255 / 0.2) 100%);
+  }
+  .dark .glass.glass-clear { background: var(--lg-fill); }
   /* Tappable glass card: lightens on hover without a transform, which clips the rim on some engines. */
   .glass-tile {
     transition: background-color 0.18s ease;
@@ -217,6 +238,90 @@
     mask-composite: exclude;
     pointer-events: none;
     opacity: 0.75;
+  }
+
+  /* Glossy mirror glass for the top header and bottom dock: clear glass with a sharp
+     diagonal reflection and two small glints sitting on the rim. No overflow clipping,
+     so the glints can sit on the edge. The pseudo-elements use z-index -1 inside an
+     isolated stacking context: they paint over the glass but under the labels. */
+  .mirror-glass {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--glass-border);
+    background: linear-gradient(180deg, var(--glass-sheen-start) 0%, var(--glass-sheen-mid) 48%, var(--glass-sheen-end) 100%);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 rgb(255 255 255 / 0.3),
+      0 14px 30px -12px rgb(15 23 42 / 0.28);
+  }
+  /* Diagonal mirror reflection: bright at the top-left, cut off sharply at the middle. */
+  .mirror-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.12) 48%, transparent 49%);
+    pointer-events: none;
+  }
+  /* Two soft glints on the rim: one on the top edge, one on the bottom edge. */
+  .mirror-glass::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+      radial-gradient(30px 4px at 24% 3px, var(--flare-white), transparent 70%),
+      radial-gradient(24px 3px at 76% calc(100% - 3px), rgba(255, 255, 255, 0.8), transparent 70%);
+    pointer-events: none;
+  }
+  .dark .mirror-glass {
+    border-color: rgb(255 255 255 / 0.22);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.05) 50%, rgb(255 255 255 / 0.1) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 14px 30px -12px rgb(0 0 0 / 0.5);
+  }
+  .dark .mirror-glass::before {
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.05) 48%, transparent 49%);
+  }
+
+  /* Active tab inside the dock: a bright glass pill with a thin rim. Text colour comes from the tab link. */
+  .mirror-glass .lens[aria-current="page"] {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.38));
+    border-color: rgb(255 255 255 / 0.92);
+    box-shadow:
+      0 0 0 0.5px rgb(29 78 216 / 0.22),
+      inset 0 1px 0 #ffffff,
+      0 4px 12px -4px rgb(29 78 216 / 0.35);
+  }
+  .dark .mirror-glass .lens[aria-current="page"] {
+    background: rgb(255 255 255 / 0.16);
+    border-color: rgb(255 255 255 / 0.3);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+
+  /* Glossy blue orb for the add button: a specular cap over an accent gradient. */
+  .glossy-orb {
+    position: relative;
+    overflow: hidden;
+    color: #ffffff;
+    background: linear-gradient(180deg, #5b93ff 0%, var(--accent-blue) 55%, #1749c4 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 8px 18px -6px rgb(29 95 232 / 0.6);
+  }
+  .glossy-orb::before {
+    content: "";
+    position: absolute;
+    left: 14%;
+    right: 14%;
+    top: 6%;
+    height: 42%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
+    pointer-events: none;
   }
 
   /* Tactile glass control: swells on press, settles back. */
