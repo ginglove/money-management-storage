@@ -22,7 +22,7 @@ export default function GoalsPage() {
     if (!window.confirm(`Delete the goal "${g.name}"?`)) return;
     try {
       await api(`/api/goals/${g.id}`, { method: "DELETE" });
-      notifyDataChanged();
+      notifyDataChanged({ title: "Goal deleted", detail: g.name });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -98,7 +98,7 @@ function GoalCard({
     try {
       await api(`/api/goals/${goal.id}`, { method: "PATCH", body: { savedAmount: next } });
       setAmount("");
-      notifyDataChanged();
+      notifyDataChanged({ title: "Savings updated", detail: goal.name });
     } catch (err) {
       onError(errorMessage(err));
     } finally {

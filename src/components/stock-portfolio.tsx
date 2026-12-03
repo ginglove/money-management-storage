@@ -82,7 +82,7 @@ export function StockPortfolio({
     try {
       await api(`/api/accounts/${account.id}/holdings/${h.id}`, { method: "DELETE" });
       await load();
-      notifyDataChanged();
+      notifyDataChanged({ title: "Holding removed" });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -251,7 +251,7 @@ export function StockPortfolio({
         onSaved={async () => {
           setFormOpen(false);
           await load();
-          notifyDataChanged();
+          notifyDataChanged({ title: editing ? "Holding updated" : "Holding added" });
         }}
       />
     </Card>

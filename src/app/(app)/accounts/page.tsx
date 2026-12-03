@@ -54,7 +54,7 @@ export default function AccountsPage() {
     setActionError(null);
     try {
       await api(`/api/accounts/${a.id}`, { method: "PATCH", body: { archived: !a.archived } });
-      notifyDataChanged();
+      notifyDataChanged({ title: a.archived ? "Wallet restored" : "Wallet archived", detail: a.name });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -65,7 +65,7 @@ export default function AccountsPage() {
     setActionError(null);
     try {
       await api(`/api/accounts/${a.id}`, { method: "DELETE" });
-      notifyDataChanged();
+      notifyDataChanged({ title: "Wallet deleted", detail: a.name });
     } catch (err) {
       setActionError(errorMessage(err));
     }

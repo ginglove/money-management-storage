@@ -57,7 +57,7 @@ export function GoalForm({
       } else {
         await api("/api/goals", { method: "POST", body: { ...body, savedAmount: 0 } });
       }
-      notifyDataChanged();
+      notifyDataChanged({ title: editing ? "Goal updated" : "Goal created", detail: body.name });
       onClose();
     } catch (err) {
       setError(errorMessage(err));

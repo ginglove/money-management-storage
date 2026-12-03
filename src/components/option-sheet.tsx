@@ -4,7 +4,14 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 
-export type SheetOption = { value: string; label: string; leading?: ReactNode; disabled?: boolean };
+export type SheetOption = {
+  value: string;
+  label: string;
+  leading?: ReactNode;
+  /** Secondary text on the right, such as a wallet balance. */
+  hint?: string;
+  disabled?: boolean;
+};
 
 /** Anchored popover geometry for wide screens. null means a bottom sheet (phones). */
 type Pos = { left: number; width: number; maxHeight: number; top?: number; bottom?: number };
@@ -192,6 +199,7 @@ export function OptionSheet({
             >
               {o.leading}
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
+              {o.hint && <span className="shrink-0 text-[13px] font-semibold opacity-70">{o.hint}</span>}
               {o.value === value && <Check className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} aria-hidden="true" />}
             </li>
           ))}

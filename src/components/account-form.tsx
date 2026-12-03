@@ -59,7 +59,7 @@ export function AccountForm({
       const body = { name, type, initialBalance: toMinor(major, currency), color, icon };
       if (editing) await api(`/api/accounts/${editing.id}`, { method: "PATCH", body });
       else await api("/api/accounts", { method: "POST", body });
-      notifyDataChanged();
+      notifyDataChanged({ title: editing ? "Wallet updated" : "Wallet created", detail: name });
       onClose();
     } catch (err) {
       setError(errorMessage(err));

@@ -2,12 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { errorMessage } from "./client-api";
+import { showToast, type ToastMessage } from "./toast";
 
 /** Fired after any write so that every mounted view re-fetches its data. */
 export const DATA_CHANGED_EVENT = "ledgerly:data-changed";
 
-export function notifyDataChanged(): void {
+/**
+ * Call after a write succeeds. Pass a message to confirm it to the user with a toast:
+ * every create, edit and delete should say what happened.
+ */
+export function notifyDataChanged(toast?: ToastMessage): void {
   window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+  if (toast) showToast(toast);
 }
 
 /** Loads data with a loader function and reloads it whenever data changes. */
