@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner } from "@/components/ui";
 import { MonthSwitcher } from "@/components/month-switcher";
 import { CategoryIcon } from "@/components/icons";
+import { DataTable } from "@/components/data-table";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged, useLoader } from "@/lib/data-events";
 import { monthOf } from "@/lib/dates";
@@ -86,53 +87,79 @@ export default function BudgetsPage() {
         action={<MonthSwitcher month={month} onChange={setMonth} />}
       />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-6">
+        <Card className="min-w-0">
           <h2 className="display-num mb-4 text-xl font-semibold">This month</h2>
           {data.budgets.length === 0 ? (
             <EmptyState title="No budgets yet" body="Add a limit for groceries or dining out and the progress bar fills as you spend." />
           ) : (
-            <ul className="grid gap-5">
-              {data.budgets.map((b) => {
-                const ratio = b.amount ? b.spent / b.amount : 0;
-                const over = ratio > 1;
-                return (
-                  <li key={b.id} className="grid gap-2">
-                    <div className="flex items-center gap-3">
-                      <CategoryIcon name={b.categoryIcon} color={b.categoryColor} className="h-9 w-9 rounded-xl" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{b.categoryName}</p>
-                        <p className={`num text-xs ${over ? "font-semibold text-spend" : "text-muted"}`}>
-                          {over
-                            ? `Over by ${formatMoney(b.spent - b.amount, currency)}`
-                            : `${formatMoney(Math.max(0, b.amount - b.spent), currency)} left`}
-                        </p>
-                      </div>
-                      <span className="num text-sm text-muted">
-                        {formatMoney(b.spent, currency)} / {formatMoney(b.amount, currency)}
+            <DataTable
+              bare
+              caption="Budgets this month"
+              rows={data.budgets}
+              rowKey={(b) => b.id}
+              columns={[
+                {
+                  key: "category",
+                  header: "Category",
+                  mobile: "title",
+                  cell: (b) => (
+                    <span className="flex min-w-0 items-center gap-3">
+                      <CategoryIcon name={b.categoryIcon} color={b.categoryColor} className="h-9 w-9 shrink-0 rounded-xl" />
+                      <span className="truncate">{b.categoryName}</span>
+                    </span>
+                  ),
+                },
+                { key: "limit", header: "Limit", mobile: "meta", hideBelow: "xl", cell: (b) => <span className="num">of {formatMoney(b.amount, currency)}</span> },
+                { key: "spent", header: "Spent", mobile: "amount", align: "right", cell: (b) => formatMoney(b.spent, currency) },
+                {
+                  key: "left",
+                  header: "Remaining",
+                  mobile: "meta",
+                  hideBelow: "xl",
+                  cell: (b) => {
+                    const over = b.spent > b.amount;
+                    return (
+                      <span className={`num ${over ? "font-semibold text-spend" : ""}`}>
+                        {over ? `Over by ${formatMoney(b.spent - b.amount, currency)}` : `${formatMoney(b.amount - b.spent, currency)} left`}
                       </span>
-                      <button type="button" aria-label={`Remove budget for ${b.categoryName}`} onClick={() => remove(b)} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(ratio * 100))} aria-label={`${b.categoryName} budget used`}>
-                      <div className={`h-full rounded-full transition-[width] ${over ? "bg-spend" : ratio > 0.8 ? "bg-sun" : "bg-income"}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    );
+                  },
+                },
+                {
+                  key: "progress",
+                  header: "Progress",
+                  mobile: "meta",
+                  cell: (b) => <BudgetBar ratio={b.amount ? b.spent / b.amount : 0} label={`${b.categoryName} budget used`} />,
+                },
+                {
+                  key: "remove",
+                  header: "Actions",
+                  mobile: "action",
+                  cell: (b) => (
+                    <button
+                      type="button"
+                      aria-label={`Remove budget for ${b.categoryName}`}
+                      onClick={() => remove(b)}
+                      className="inline-grid min-h-11 min-w-11 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  ),
+                },
+              ]}
+            />
           )}
         </Card>
 
-        <Card className="h-fit">
+        <Card>
           <h2 className="display-num mb-4 text-xl font-semibold">Set a limit</h2>
           {data.categories.length === 0 ? (
             <p className="text-sm text-muted">Create an expense category first.</p>
           ) : available.length === 0 ? (
             <p className="text-sm text-muted">Every spending category already has a budget. Edit a category&apos;s limit above by re-entering it here.</p>
           ) : null}
-          <form onSubmit={save} className="grid gap-4" noValidate>
+          <form onSubmit={save} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" noValidate>
             <Field label="Category" htmlFor="bud-cat">
               <Select id="bud-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 <option value="">Choose…</option>
@@ -146,13 +173,34 @@ export default function BudgetsPage() {
             <Field label={`Monthly limit (${currency})`} htmlFor="bud-amt" hint="Applies to every month until you change it">
               <Input id="bud-amt" type="number" step="any" min="0" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Field>
-            {formError && <Alert>{formError}</Alert>}
-            <Button type="submit" disabled={saving || !categoryId}>
+            {formError && (
+              <div className="sm:col-span-full">
+                <Alert>{formError}</Alert>
+              </div>
+            )}
+            <Button type="submit" className="min-h-11" disabled={saving || !categoryId}>
               {saving ? "Saving…" : "Save budget"}
             </Button>
           </form>
         </Card>
       </div>
     </div>
+  );
+}
+
+function BudgetBar({ ratio, label }: { ratio: number; label: string }) {
+  const pct = Math.min(100, Math.round(ratio * 100));
+  const tone = ratio > 1 ? "bg-spend" : ratio > 0.8 ? "bg-sun" : "bg-income";
+  return (
+    <span
+      className="block h-2.5 w-28 max-w-full overflow-hidden rounded-full bg-surface-2"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-label={label}
+    >
+      <span className={`block h-full rounded-full transition-[width] ${tone}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+    </span>
   );
 }

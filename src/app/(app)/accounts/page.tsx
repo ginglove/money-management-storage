@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Archive, ArchiveRestore, Banknote, CreditCard, Landmark, PiggyBank, Pencil, Plus, Smartphone, Trash2 } from "lucide-react";
 import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { AccountForm } from "@/components/account-form";
+import { BankBadge } from "@/components/bank-badge";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged, useLoader } from "@/lib/data-events";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/defaults";
@@ -124,9 +125,16 @@ function AccountCard({
       <Card className={`relative overflow-hidden p-5 ${account.archived ? "opacity-70" : ""}`}>
         <div className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundColor: account.color }} aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl" style={{ backgroundColor: `${account.color}22`, color: account.color }}>
-            <Icon className="h-5 w-5" />
-          </span>
+          <BankBadge
+            name={account.name}
+            color={account.color}
+            size={44}
+            fallback={
+              <span className="grid h-11 w-11 place-items-center rounded-2xl" style={{ backgroundColor: `${account.color}22`, color: account.color }}>
+                <Icon className="h-5 w-5" />
+              </span>
+            }
+          />
           <div className="flex gap-1">
             <IconAction label={`Edit ${account.name}`} onClick={onEdit}>
               <Pencil className="h-4 w-4" />

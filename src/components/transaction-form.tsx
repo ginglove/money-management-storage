@@ -7,6 +7,7 @@ import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
 import { todayString } from "@/lib/dates";
 import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad";
+import { BankBadge } from "./bank-badge";
 import { CategoryIcon, getIcon } from "./icons";
 
 type TxType = "income" | "expense" | "transfer";
@@ -382,7 +383,14 @@ function WalletChip({
         {(() => {
           const acc = options.find((o) => o.id === selected);
           const Icon = getIcon(acc?.icon ?? "wallet");
-          return <Icon className="h-4 w-4 shrink-0" style={{ color: acc?.color ?? "var(--brand)" }} aria-hidden="true" />;
+          return (
+            <BankBadge
+              name={acc?.name ?? ""}
+              color={acc?.color}
+              size={22}
+              fallback={<Icon className="h-4 w-4 shrink-0" style={{ color: acc?.color ?? "var(--brand)" }} aria-hidden="true" />}
+            />
+          );
         })()}
         <span className="truncate">{value}</span>
       </span>

@@ -2,7 +2,9 @@
 
 import { ArrowRight } from "lucide-react";
 import { formatMoney } from "@/lib/money";
+import { BankBadge } from "./bank-badge";
 import { CategoryIcon } from "./icons";
+import { DataTable, type DataColumn } from "./data-table";
 import type { EditableTransaction } from "./transaction-form";
 
 export type TxRow = EditableTransaction & {
@@ -19,67 +21,86 @@ export function TransactionList({
   rows,
   currency,
   onSelect,
+  bare = false,
 }: {
   rows: TxRow[];
   currency: string;
   onSelect?: (row: TxRow) => void;
+  /** Inside a card that already provides the surface. */
+  bare?: boolean;
 }) {
-  // Group consecutive rows by date (rows arrive sorted newest first).
-  const groups: { date: string; items: TxRow[] }[] = [];
-  for (const row of rows) {
-    const last = groups[groups.length - 1];
-    if (last && last.date === row.occurredOn) last.items.push(row);
-    else groups.push({ date: row.occurredOn, items: [row] });
-  }
+  const columns: DataColumn<TxRow>[] = [
+    {
+      key: "description",
+      header: "Description",
+      mobile: "title",
+      cell: (row) => (
+        <span className="flex min-w-0 items-center gap-3">
+          {row.type === "transfer" ? (
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-transfer/15 text-transfer">
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          ) : (
+            <CategoryIcon name={row.categoryIcon ?? "tag"} color={row.categoryColor ?? "#64748b"} className="h-9 w-9 shrink-0 rounded-xl" />
+          )}
+          <span className="min-w-0 truncate">
+            {row.type === "transfer"
+              ? `${row.accountName} → ${row.toAccountName ?? "?"}`
+              : row.note || row.categoryName || (row.type === "income" ? "Income" : "Expense")}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      mobile: "meta",
+      cell: (row) => <span className="whitespace-nowrap">{DATE_FORMAT.format(new Date(`${row.occurredOn}T00:00:00Z`))}</span>,
+    },
+    {
+      key: "category",
+      header: "Category",
+      mobile: "meta",
+      hideBelow: "xl",
+      cell: (row) => <span className="truncate">{row.type === "transfer" ? "Transfer" : row.categoryName ?? "No category"}</span>,
+    },
+    {
+      key: "wallet",
+      header: "Wallet",
+      mobile: "meta",
+      cell: (row) => (
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <BankBadge name={row.accountName} size={24} fallback={null} />
+          <span className="truncate">{row.accountName}</span>
+        </span>
+      ),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      align: "right",
+      mobile: "amount",
+      cell: (row) => (
+        <span
+          className={
+            row.type === "income" ? "text-income" : row.type === "expense" ? "text-spend" : "text-transfer"
+          }
+        >
+          {row.type === "income" ? "+" : row.type === "expense" ? "−" : ""}
+          {formatMoney(row.amount, currency)}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <div className="grid gap-5">
-      {groups.map((group) => (
-        <div key={group.date} className="grid gap-1">
-          <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-            {DATE_FORMAT.format(new Date(`${group.date}T00:00:00Z`))}
-          </p>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-            {group.items.map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect?.(row)}
-                  className="flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-2 focus-visible:bg-surface-2"
-                >
-                  {row.type === "transfer" ? (
-                    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-transfer/15 text-transfer">
-                      <ArrowRight className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                  ) : (
-                    <CategoryIcon name={row.categoryIcon ?? "tag"} color={row.categoryColor ?? "#64748b"} />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">
-                      {row.type === "transfer"
-                        ? `${row.accountName} → ${row.toAccountName ?? "?"}`
-                        : row.note || row.categoryName || (row.type === "income" ? "Income" : "Expense")}
-                    </span>
-                    <span className="block truncate text-xs text-muted">
-                      {row.type === "transfer"
-                        ? "Transfer"
-                        : [row.categoryName ?? "No category", row.accountName].join(" · ")}
-                    </span>
-                  </span>
-                  <span
-                    className={`num shrink-0 text-right font-semibold ${
-                      row.type === "income" ? "text-income" : row.type === "expense" ? "text-spend" : "text-transfer"
-                    }`}
-                  >
-                    {row.type === "income" ? "+" : row.type === "expense" ? "−" : ""}
-                    {formatMoney(row.amount, currency)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <DataTable
+      caption="Transactions"
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.id}
+      onRowSelect={onSelect}
+      bare={bare}
+    />
   );
 }

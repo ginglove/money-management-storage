@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { ArrowUpRight, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { Alert, Button, Card, EmptyState, Spinner } from "@/components/ui";
 import { MonthSwitcher } from "@/components/month-switcher";
+import { BankBadge } from "@/components/bank-badge";
 import { TransactionList, type TxRow } from "@/components/transaction-list";
 import { TransactionForm, type EditableTransaction } from "@/components/transaction-form";
 import { CategoryDonut, TrendChart } from "@/components/charts";
@@ -93,9 +94,16 @@ export default function DashboardPage() {
             return (
               <li key={a.id} className="snap-start">
                 <Link href="/accounts" className="glass block w-44 p-4 transition hover:-translate-y-0.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ backgroundColor: `${a.color}26`, color: a.color }}>
-                    <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                  </span>
+                  <BankBadge
+                    name={a.name}
+                    color={a.color}
+                    size={36}
+                    fallback={
+                      <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ backgroundColor: `${a.color}26`, color: a.color }}>
+                        <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                      </span>
+                    }
+                  />
                   <span className="mt-3 block truncate text-sm font-semibold">{a.name}</span>
                   <span className={`num mt-0.5 block truncate text-lg font-bold ${a.balance < 0 ? "text-spend" : ""}`}>{formatMoney(a.balance, cur, { compact: true })}</span>
                 </Link>
@@ -138,7 +146,7 @@ export default function DashboardPage() {
                 action={<Button onClick={openNew}><Plus className="h-4 w-4" /> Add your first entry</Button>}
               />
             ) : (
-              <TransactionList rows={data.recent} currency={cur} onSelect={openEdit} />
+              <TransactionList rows={data.recent} currency={cur} onSelect={openEdit} bare />
             )}
           </Card>
         </div>

@@ -131,7 +131,8 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
               </Link>
             </div>
           )}
-          {children}
+          {/* Capped to the content width so a wide child (a long nowrap label, a table) scrolls inside itself, never the page. */}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">{children}</div>
         </main>
       </div>
 
