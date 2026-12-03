@@ -70,19 +70,19 @@ function CategoryList({
     <Card>
       <div className="mb-4 flex items-center justify-between">
         <h2 className="display-num text-xl font-semibold">{title}</h2>
-        <Button variant="secondary" onClick={onAdd} className="min-h-9 px-3">
+        <Button variant="secondary" onClick={onAdd} className="px-4">
           <Plus className="h-4 w-4" /> Add
         </Button>
       </div>
       <ul className="divide-y divide-line">
         {items.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 py-2.5">
-            <CategoryIcon name={c.icon} color={c.color} className="h-9 w-9 rounded-xl" />
+          <li key={c.id} className="flex items-center gap-2 py-1.5 sm:gap-3">
+            <CategoryIcon name={c.icon} color={c.color} />
             <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
-            <button type="button" aria-label={`Edit ${c.name}`} onClick={() => onEdit(c)} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink">
+            <button type="button" aria-label={`Edit ${c.name}`} onClick={() => onEdit(c)} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-muted transition hover:bg-surface-2 hover:text-ink active:bg-surface-2">
               <Pencil className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={`Delete ${c.name}`} onClick={() => onDelete(c)} className="grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-spend">
+            <button type="button" aria-label={`Delete ${c.name}`} onClick={() => onDelete(c)} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-muted transition hover:bg-surface-2 hover:text-spend active:bg-surface-2">
               <Trash2 className="h-4 w-4" />
             </button>
           </li>

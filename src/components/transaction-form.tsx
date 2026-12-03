@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, Trash2, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
@@ -129,6 +129,23 @@ export function TransactionForm({
     setDigits((d) => applyKey(d, key, decimals));
   }
 
+  /** First active wallet other than the given one, or "" when there is none. */
+  function otherAccount(exceptId: string) {
+    return accounts.find((a) => a.id !== exceptId)?.id ?? "";
+  }
+
+  // From and To must never match: the To list hides the From wallet, so a stale match leaves To unselectable.
+  function pickFrom(id: string) {
+    setAccountId(id);
+    if (type === "transfer" && toAccountId === id) setToAccountId(otherAccount(id));
+  }
+
+  function swapWallets() {
+    if (!toAccountId) return;
+    setAccountId(toAccountId);
+    setToAccountId(accountId);
+  }
+
   async function save() {
     setError(null);
     if (!amount) {
@@ -178,7 +195,6 @@ export function TransactionForm({
 
   if (!open) return null;
 
-  const walletName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "Wallet";
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const amountText = digits === "" ? "0" : formatTyped(digits, locale);
   const dateLabel =
@@ -209,8 +225,9 @@ export function TransactionForm({
                 onClick={() => {
                   setType(t);
                   setCategoryId(null);
+                  if (t === "transfer" && (!toAccountId || toAccountId === accountId)) setToAccountId(otherAccount(accountId));
                 }}
-                className={`lens min-h-10 rounded-full text-sm font-bold transition disabled:opacity-60 ${
+                className={`lens min-h-11 rounded-full text-sm font-bold transition disabled:opacity-60 ${
                   type === t ? TYPE_META[t].text : "text-muted hover:text-ink"
                 }`}
               >
@@ -235,23 +252,40 @@ export function TransactionForm({
           </p>
         </div>
 
-        {/* Wallet and date */}
-        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
-          <WalletChip
-            label={type === "transfer" ? "From" : "Wallet"}
-            value={walletName(accountId)}
-            options={accounts}
-            selected={accountId}
-            onChange={setAccountId}
-          />
-          {type === "transfer" && (
-            <>
-              <ArrowLeftRight className="mt-3 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-              <WalletChip label="To" value={walletName(toAccountId)} options={accounts.filter((a) => a.id !== accountId)} selected={toAccountId} onChange={setToAccountId} />
-            </>
-          )}
-          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-btn min-h-14 shrink-0 px-3" />
-
+        {/* Wallets: one grouped card. A transfer shows From and To with a swap button between them. */}
+        <div className="shrink-0 px-4 pb-2">
+          <div className="glass-field relative divide-y divide-line/60 rounded-[22px]">
+            <WalletRow
+              label={type === "transfer" ? "From" : "Wallet"}
+              ariaLabel={type === "transfer" ? "From account" : "Wallet"}
+              account={accounts.find((a) => a.id === accountId)}
+              value={accountId}
+              options={accounts}
+              onChange={pickFrom}
+              hasSwap={type === "transfer"}
+            />
+            {type === "transfer" && (
+              <WalletRow
+                label="To"
+                ariaLabel="To account"
+                account={accounts.find((a) => a.id === toAccountId)}
+                value={toAccountId}
+                options={accounts.filter((a) => a.id !== accountId)}
+                onChange={setToAccountId}
+              />
+            )}
+            {type === "transfer" && (
+              <button
+                type="button"
+                onClick={swapWallets}
+                disabled={!toAccountId}
+                aria-label="Swap from and to accounts"
+                className="glass-btn absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-brand disabled:opacity-40"
+              >
+                <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Categories */}
@@ -295,13 +329,14 @@ export function TransactionForm({
             </div>
           </div>
         ) : (
-          <div className="min-h-0 flex-1 px-6 py-4 text-center text-sm text-muted">
-            Transfers move money between your own wallets. They do not change your spending.
+          <div className="flex min-h-0 flex-1 items-center justify-center px-8 text-center text-sm text-muted">
+            Moves money between your own wallets. Spending stays the same.
           </div>
         )}
 
-        {/* Note */}
-        <div className="px-4 pt-2">
+        {/* Date and note on one row, so the date stays on screen on a phone */}
+        <div className="flex shrink-0 items-center gap-2 px-4 pt-2">
+          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-btn min-h-11 shrink-0 px-3" />
           <label className="sr-only" htmlFor="tx-note">
             Note
           </label>
@@ -311,7 +346,7 @@ export function TransactionForm({
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
             placeholder={selectedCategory ? `Note for ${selectedCategory.name}` : "Add a note"}
-            className="glass-field min-h-11 w-full rounded-2xl px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
+            className="glass-field min-h-11 min-w-0 flex-1 rounded-2xl px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
           />
         </div>
 
@@ -324,7 +359,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("000")}
                 aria-label="Add three zeros"
-                className="glass-btn min-h-14 text-lg font-bold text-ink"
+                className="glass-btn min-h-12 text-lg font-bold text-ink"
               >
                 000
               </button>
@@ -334,7 +369,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("back")}
                 aria-label="Delete last digit"
-                className="glass-btn grid min-h-14 place-items-center text-ink"
+                className="glass-btn grid min-h-12 place-items-center text-ink"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -343,7 +378,7 @@ export function TransactionForm({
                 key={`k${i}`}
                 type="button"
                 onClick={() => press(key)}
-                className="glass-btn display-num min-h-14 text-2xl font-semibold text-ink"
+                className="glass-btn display-num min-h-12 text-2xl font-semibold text-ink"
               >
                 {key}
               </button>
@@ -373,50 +408,62 @@ export function TransactionForm({
   );
 }
 
-function WalletChip({
+/** Icon for a wallet with no bank logo: the stored icon, or one matching its type when it still has the default. */
+const TYPE_ICON: Record<string, string> = { bank: "landmark", credit: "credit-card", savings: "piggy-bank", ewallet: "smartphone", stock: "trending-up" };
+
+function walletIconKey(acc?: AccountOption) {
+  if (acc?.icon && acc.icon !== "wallet") return acc.icon;
+  return TYPE_ICON[acc?.type ?? ""] ?? acc?.icon ?? "wallet";
+}
+
+/**
+ * One wallet line in the wallet card. The whole row is a native select (a visible picker on iOS),
+ * so it works with VoiceOver and with the system picker wheel.
+ */
+function WalletRow({
   label,
+  ariaLabel,
+  account,
   value,
   options,
-  selected,
   onChange,
+  hasSwap = false,
 }: {
   label: string;
+  ariaLabel: string;
+  account?: AccountOption;
   value: string;
   options: AccountOption[];
-  selected: string;
   onChange: (id: string) => void;
+  hasSwap?: boolean;
 }) {
+  const Icon = getIcon(walletIconKey(account));
+  const accent = account?.color ?? "var(--brand)";
   return (
-    <label className="glass-btn relative flex min-h-14 min-w-[9.5rem] shrink-0 cursor-pointer flex-col justify-center px-3 py-1.5">
-      <span className="text-[11px] font-semibold text-muted">{label}</span>
-      <span className="flex items-center gap-1.5 truncate text-sm font-bold">
-        {(() => {
-          const acc = options.find((o) => o.id === selected);
-          const Icon = getIcon(acc?.icon ?? "wallet");
-          return (
-            <BankBadge
-              name={acc?.name ?? ""}
-              color={acc?.color}
-              size={22}
-              fallback={<Icon className="h-4 w-4 shrink-0" style={{ color: acc?.color ?? "var(--brand)" }} aria-hidden="true" />}
-            />
-          );
-        })()}
-        <span className="truncate">{value}</span>
+    <div className={`relative flex min-h-16 items-center gap-3 py-2 pl-4 ${hasSwap ? "pr-16" : "pr-4"}`}>
+      <BankBadge
+        name={account?.name ?? ""}
+        color={account?.color}
+        size={34}
+        fallback={
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`, color: accent }} aria-hidden="true">
+            <Icon className="h-4 w-4" />
+          </span>
+        }
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-semibold text-muted">{label}</span>
+        <span className="block truncate text-[15px] font-bold">{account?.name ?? "Choose a wallet"}</span>
       </span>
-      <select
-        aria-label={label === "Wallet" ? "Wallet" : `${label} account`}
-        value={selected}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 cursor-pointer opacity-0"
-      >
+      <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+      <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
         {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.name}
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 

@@ -9,6 +9,8 @@ export const DEFAULT_EXPENSE_CATEGORIES = [
   { name: "Education", color: "#6366f1", icon: "graduation-cap" },
   { name: "Home", color: "#f59e0b", icon: "home" },
   { name: "Travel", color: "#14b8a6", icon: "plane" },
+  { name: "Loan", color: "#b91c1c", icon: "landmark" },
+  { name: "Card Payment", color: "#2563eb", icon: "credit-card" },
   { name: "Other", color: "#64748b", icon: "tag" },
 ] as const;
 

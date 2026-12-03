@@ -124,13 +124,13 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="glass-elevated relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] p-5 sm:max-w-lg sm:rounded-[32px] sm:p-6"
+        className="glass-elevated relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:max-w-lg sm:rounded-[32px] sm:p-6 sm:pb-6"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="display-num text-xl font-semibold">
             {title}
           </h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-full p-2 text-muted hover:bg-surface-2 hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink">
             <X className="h-5 w-5" />
           </button>
         </div>
