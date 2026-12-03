@@ -115,6 +115,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Never let anything wider than the screen (decorative ribbons, a stray nowrap label) pan the whole page sideways on iPhone Safari. */
+    overflow-x: clip;
   }
   body {
     background: var(--body-bg) fixed;

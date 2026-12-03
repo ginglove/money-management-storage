@@ -99,7 +99,7 @@ export default function DashboardPage() {
                     color={a.color}
                     size={36}
                     fallback={
-                      <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ backgroundColor: `${a.color}26`, color: a.color }}>
+                      <span className="grid h-9 w-9 place-items-center rounded-xl shadow-sm" style={{ backgroundColor: "var(--surface)", color: a.color }}>
                         <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                       </span>
                     }

@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, CalendarDays, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
 import { todayString } from "@/lib/dates";
 import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad";
 import { BankBadge } from "./bank-badge";
-import { CategoryIcon, getIcon } from "./icons";
+import { DatePicker, formatDay } from "./date-picker";
+import { getIcon } from "./icons";
 
 type TxType = "income" | "expense" | "transfer";
 
@@ -181,7 +182,7 @@ export function TransactionForm({
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const amountText = digits === "" ? "0" : formatTyped(digits, locale);
   const dateLabel =
-    occurredOn === todayString() ? "Today" : occurredOn === shiftDay(todayString(), -1) ? "Yesterday" : occurredOn;
+    occurredOn === todayString() ? "Today" : occurredOn === shiftDay(todayString(), -1) ? "Yesterday" : formatDay(occurredOn);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-2.5 sm:items-center sm:p-6" role="presentation">
@@ -249,38 +250,43 @@ export function TransactionForm({
               <WalletChip label="To" value={walletName(toAccountId)} options={accounts.filter((a) => a.id !== accountId)} selected={toAccountId} onChange={setToAccountId} />
             </>
           )}
-          <label className="glass-btn flex min-h-14 shrink-0 cursor-pointer items-center gap-2 px-3 text-sm font-semibold">
-            <CalendarDays className="h-4 w-4 text-muted" aria-hidden="true" />
-            <span>{dateLabel}</span>
-            <span className="sr-only">Date</span>
-            <input type="date" value={occurredOn} onChange={(e) => e.target.value && setOccurredOn(e.target.value)} className="sr-only" />
-          </label>
+          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-btn min-h-14 shrink-0 px-3" />
+
         </div>
 
         {/* Categories */}
         {type !== "transfer" ? (
           <div className="min-h-0 flex-1 overflow-y-auto px-4">
             <p className="sr-only">Category</p>
-            <div className="grid grid-cols-3 gap-2 py-1 sm:grid-cols-4">
+            {/* One horizontal row: the categories never clip against the keypad, and a peeking tile signals more. */}
+            <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-1 pb-2 [scrollbar-width:none]">
               {visibleCategories.map((c) => {
                 const selected = categoryId === c.id;
+                const Icon = getIcon(c.icon);
                 return (
                   <button
                     key={c.id}
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setCategoryId(selected ? null : c.id)}
-                    style={
-                      selected
-                        ? { borderColor: c.color, backgroundColor: `color-mix(in srgb, ${c.color} 14%, transparent)` }
-                        : undefined
-                    }
-                    className={`flex min-h-[7.5rem] min-w-0 flex-col items-center gap-2 rounded-2xl border px-1.5 pt-3 pb-2.5 text-center transition active:scale-[0.97] ${
-                      selected ? "border-2" : "border-line bg-surface-2/60 hover:bg-surface-2"
-                    }`}
+                    className="flex w-[92px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl px-1 pt-1 pb-1 text-center transition active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
-                    <CategoryIcon name={c.icon} color={c.color} className="h-11 w-11 rounded-xl" />
-                    <span className="w-full text-[12.5px] leading-tight font-semibold break-words text-ink [overflow-wrap:anywhere]">
+                    <span
+                      className={`grid h-12 w-12 place-items-center rounded-2xl text-white transition ${selected ? "ring-2 ring-offset-2 ring-offset-surface" : ""}`}
+                      style={{
+                        background: `linear-gradient(145deg, ${c.color}, color-mix(in srgb, ${c.color} 70%, #000))`,
+                        boxShadow: `0 8px 16px -8px ${c.color}`,
+                        ["--tw-ring-color" as string]: c.color,
+                      }}
+                      aria-hidden="true"
+                    >
+                      <Icon className="h-[22px] w-[22px]" strokeWidth={2.2} />
+                    </span>
+                    <span
+                      className={`line-clamp-2 min-h-[2.25rem] w-full text-[12px] leading-tight break-words ${
+                        selected ? "font-bold text-ink" : "font-semibold text-muted"
+                      }`}
+                    >
                       {c.name}
                     </span>
                   </button>

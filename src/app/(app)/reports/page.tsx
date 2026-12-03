@@ -2,8 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { Download } from "lucide-react";
-import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, Field, PageHeader, Spinner } from "@/components/ui";
 import { BankBadge } from "@/components/bank-badge";
+import { DatePicker } from "@/components/date-picker";
 import { CategoryIcon } from "@/components/icons";
 import { DataTable } from "@/components/data-table";
 import { api } from "@/lib/client-api";
@@ -91,10 +92,10 @@ export default function ReportsPage() {
           }}
         >
           <Field label="From" htmlFor="rep-from">
-            <Input id="rep-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+            <DatePicker id="rep-from" label="From" value={from} onChange={setFrom} className="glass-field w-full justify-start rounded-2xl text-[15px]" />
           </Field>
           <Field label="To" htmlFor="rep-to">
-            <Input id="rep-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} required />
+            <DatePicker id="rep-to" label="To" value={to} onChange={setTo} className="glass-field w-full justify-start rounded-2xl text-[15px]" />
           </Field>
           <Button type="submit" className="min-h-11">
             Apply
