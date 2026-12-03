@@ -31,11 +31,14 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(emailSchema),
   password: passwordSchema,
   currency: currencySchema.default("VND"),
+  // Must be literally true: the server refuses to create an account without consent.
+  acceptPrivacy: z.literal(true, { message: "Read and accept the privacy policy to create an account" }),
 });
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().min(1, "Email is required").max(254),
   password: z.string().min(1, "Password is required").max(128),
+  remember: z.boolean().default(false),
 });
 
 export const profileUpdateSchema = z
@@ -47,7 +50,7 @@ export const profileUpdateSchema = z
 
 export const accountInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(60),
-  type: z.enum(["cash", "bank", "credit", "savings", "ewallet"]).default("cash"),
+  type: z.enum(["cash", "bank", "credit", "savings", "ewallet", "stock"]).default("cash"),
   initialBalance: minorAmount.default(0),
   color: hexColor.default("#0f766e"),
   icon: iconName.default("wallet"),
@@ -127,6 +130,26 @@ export const goalUpdateSchema = z.object({
   targetDate: dateString.nullable().optional(),
   color: hexColor.optional(),
 });
+
+/** A listed Vietnamese equity ticker: 3–4 letters. Anything else never leaves the server. */
+export const tickerSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3,4}$/, "Enter a 3 or 4 letter ticker, like VNM");
+
+export const holdingInputSchema = z.object({
+  symbol: tickerSchema,
+  quantity: z.number({ message: "Quantity must be a number" }).int("Quantity must be a whole number").min(1).max(1_000_000_000),
+  avgCost: z.number({ message: "Average cost must be a number" }).int("Average cost must be a whole number of dong").min(1).max(1_000_000_000),
+});
+
+export const holdingUpdateSchema = z
+  .object({
+    quantity: holdingInputSchema.shape.quantity.optional(),
+    avgCost: holdingInputSchema.shape.avgCost.optional(),
+  })
+  .refine((v) => v.quantity !== undefined || v.avgCost !== undefined, "Nothing to update");
 
 export const monthSchema = z.string().regex(MONTH_REGEX, "Month must be YYYY-MM");
 export const idSchema = uuid;

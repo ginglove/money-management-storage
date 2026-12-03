@@ -13,6 +13,8 @@ export function AuthForm({ mode, guestName = null }: { mode: "login" | "register
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [currency, setCurrency] = useState("VND");
+  const [remember, setRemember] = useState(false);
+  const [acceptPrivacy, setAcceptPrivacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const isRegister = mode === "register";
@@ -27,11 +29,17 @@ export function AuthForm({ mode, guestName = null }: { mode: "login" | "register
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (isRegister && !acceptPrivacy) {
+      setError("Read and accept the privacy policy to create an account");
+      return;
+    }
     setLoading(true);
     try {
       await api(isRegister ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
-        body: isRegister ? { name, email, password, currency } : { email, password },
+        body: isRegister
+          ? { name, email, password, currency, acceptPrivacy }
+          : { email, password, remember },
       });
       router.replace("/dashboard");
       router.refresh();
@@ -88,6 +96,22 @@ export function AuthForm({ mode, guestName = null }: { mode: "login" | "register
             minLength={isRegister ? 8 : undefined}
           />
         </Field>
+        {!isRegister && (
+          <label className="-my-1 flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+            />
+            <span>
+              <span className="font-medium">Remember me</span>
+              <span className="block text-xs text-muted">
+                Stay signed in on this device for 30 days. Leave it unchecked on a shared computer.
+              </span>
+            </span>
+          </label>
+        )}
         {isRegister && !isUpgrade && (
           <Field label="Main currency" htmlFor="currency" hint="Used for all amounts. You can change it later in Settings.">
             <Select id="currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
@@ -98,6 +122,26 @@ export function AuthForm({ mode, guestName = null }: { mode: "login" | "register
               ))}
             </Select>
           </Field>
+        )}
+
+        {isRegister && (
+          <label className="-my-1 flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm">
+            <input
+              type="checkbox"
+              checked={acceptPrivacy}
+              onChange={(e) => setAcceptPrivacy(e.target.checked)}
+              required
+              aria-describedby="privacy-note"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+            />
+            <span id="privacy-note">
+              I have read and agree to the{" "}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-brand hover:underline">
+                privacy policy
+              </Link>
+              .
+            </span>
+          </label>
         )}
 
         {error && <Alert>{error}</Alert>}

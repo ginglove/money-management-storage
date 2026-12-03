@@ -1,5 +1,5 @@
 -- Ledgerly: create the full schema on an EMPTY PostgreSQL database (e.g. Neon).
--- Equivalent to running drizzle/0000_init.sql followed by drizzle/0001_guest_profiles.sql.
+-- Equivalent to running drizzle/0000_init.sql, 0001_guest_profiles.sql and 0002_consent_and_stock_holdings.sql in order.
 -- Do not run this on a database where those migrations have already been applied.
 -- Money amounts are stored as integers in the currency's minor unit.
 
@@ -12,6 +12,8 @@ CREATE TABLE "users" (
 	"password_hash" text,
 	"is_guest" boolean DEFAULT false NOT NULL,
 	"currency" text DEFAULT 'VND' NOT NULL,
+	"privacy_policy_version" text,
+	"privacy_accepted_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "users_email_unique" UNIQUE("email")
@@ -79,6 +81,17 @@ CREATE TABLE "goals" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "stock_holdings" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"account_id" uuid NOT NULL,
+	"symbol" text NOT NULL,
+	"quantity" bigint NOT NULL,
+	"avg_cost" bigint NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 -- Foreign keys
 
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
@@ -91,6 +104,8 @@ ALTER TABLE "transactions" ADD CONSTRAINT "transactions_category_id_categories_i
 ALTER TABLE "budgets" ADD CONSTRAINT "budgets_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "budgets" ADD CONSTRAINT "budgets_category_id_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."categories"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "goals" ADD CONSTRAINT "goals_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "stock_holdings" ADD CONSTRAINT "stock_holdings_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "stock_holdings" ADD CONSTRAINT "stock_holdings_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;
 
 -- Indexes
 
@@ -102,5 +117,7 @@ CREATE INDEX "transactions_account_idx" ON "transactions" USING btree ("account_
 CREATE INDEX "transactions_category_idx" ON "transactions" USING btree ("category_id");
 CREATE UNIQUE INDEX "budgets_user_category_uidx" ON "budgets" USING btree ("user_id","category_id");
 CREATE INDEX "goals_user_idx" ON "goals" USING btree ("user_id");
+CREATE UNIQUE INDEX "stock_holdings_account_symbol_uidx" ON "stock_holdings" USING btree ("account_id","symbol");
+CREATE INDEX "stock_holdings_user_idx" ON "stock_holdings" USING btree ("user_id");
 
 COMMIT;

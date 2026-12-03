@@ -3,7 +3,7 @@ import type { TxRow } from "@/components/transaction-list";
 export type AccountRow = {
   id: string;
   name: string;
-  type: "cash" | "bank" | "credit" | "savings" | "ewallet";
+  type: "cash" | "bank" | "credit" | "savings" | "ewallet" | "stock";
   color: string;
   icon: string;
   archived: boolean;

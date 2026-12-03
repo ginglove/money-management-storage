@@ -5,6 +5,7 @@ import { Archive, ArchiveRestore, Pencil, Plus, Trash2 } from "lucide-react";
 import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { AccountForm } from "@/components/account-form";
 import { BankBadge } from "@/components/bank-badge";
+import { StockPortfolio } from "@/components/stock-portfolio";
 import { getIcon } from "@/components/icons";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged, useLoader } from "@/lib/data-events";
@@ -20,6 +21,11 @@ export default function AccountsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AccountRow | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Live total asset per stock wallet, reported by each StockPortfolio (null when not in VND).
+  const [stockTotals, setStockTotals] = useState<Record<string, number | null>>({});
+  const reportStockTotal = useCallback((accountId: string, totalAsset: number | null) => {
+    setStockTotals((prev) => (prev[accountId] === totalAsset ? prev : { ...prev, [accountId]: totalAsset }));
+  }, []);
 
   const { active, archived, total } = useMemo(() => {
     const all = data?.accounts ?? [];
@@ -27,9 +33,13 @@ export default function AccountsPage() {
     return {
       active: act,
       archived: all.filter((a) => a.archived),
-      total: act.reduce((s, a) => s + a.balance, 0),
+      // A stock wallet's valued total already includes its cash, so it replaces the balance rather than adding to it.
+      total: act.reduce((s, a) => {
+        const valued = a.type === "stock" ? stockTotals[a.id] : undefined;
+        return s + (valued ?? a.balance);
+      }, 0),
     };
-  }, [data]);
+  }, [data, stockTotals]);
 
   function openNew() {
     setEditing(null);
@@ -86,6 +96,12 @@ export default function AccountsPage() {
           ))}
         </ul>
       )}
+
+      {active
+        .filter((a) => a.type === "stock")
+        .map((a) => (
+          <StockPortfolio key={a.id} account={a} onValuation={reportStockTotal} />
+        ))}
 
       {archived.length > 0 && (
         <section aria-labelledby="archived-heading" className="grid gap-3">

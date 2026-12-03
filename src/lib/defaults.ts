@@ -26,6 +26,7 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   credit: "Credit card",
   savings: "Savings",
   ewallet: "E-wallet",
+  stock: "Stock portfolio",
 };
 
 export const TRANSACTION_TYPES = ["income", "expense", "transfer"] as const;

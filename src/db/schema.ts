@@ -24,6 +24,10 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   isGuest: boolean("is_guest").notNull().default(false),
   currency: text("currency").notNull().default("VND"),
+  // Which privacy policy version the user accepted at sign-up, and when. Null for guests
+  // and for accounts created before consent was recorded.
+  privacyPolicyVersion: text("privacy_policy_version"),
+  privacyAcceptedAt: timestamp("privacy_accepted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -50,7 +54,7 @@ export const accounts = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    type: text("type", { enum: ["cash", "bank", "credit", "savings", "ewallet"] })
+    type: text("type", { enum: ["cash", "bank", "credit", "savings", "ewallet", "stock"] })
       .notNull()
       .default("cash"),
     initialBalance: bigint("initial_balance", { mode: "number" }).notNull().default(0),
@@ -60,6 +64,33 @@ export const accounts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("accounts_user_idx").on(t.userId)],
+);
+
+/**
+ * Shares held in a stock-type account. Prices are not stored: they are fetched live
+ * from VNDirect when the wallet is viewed. Cost is in VND (the market currency).
+ */
+export const stockHoldings = pgTable(
+  "stock_holdings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    symbol: text("symbol").notNull(),
+    quantity: bigint("quantity", { mode: "number" }).notNull(),
+    // Average purchase price per share, in VND.
+    avgCost: bigint("avg_cost", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("stock_holdings_account_symbol_uidx").on(t.accountId, t.symbol),
+    index("stock_holdings_user_idx").on(t.userId),
+  ],
 );
 
 export const categories = pgTable(
@@ -144,6 +175,7 @@ export const schema = {
   users,
   sessions,
   accounts,
+  stockHoldings,
   categories,
   transactions,
   budgets,
