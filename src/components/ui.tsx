@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { X } from "lucide-react";
+import { Children, isValidElement, useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { ChevronDown, X } from "lucide-react";
+import { OptionSheet, type SheetOption } from "./option-sheet";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -79,8 +80,95 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${INPUT_BASE} ${props.className ?? ""}`} />;
 }
 
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${INPUT_BASE} pr-8 ${props.className ?? ""}`} />;
+type SelectProps = {
+  id?: string;
+  value: string;
+  onChange?: (e: { target: { value: string } }) => void;
+  disabled?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  /** <option value="..."> elements, exactly as for a native select. */
+  children: ReactNode;
+};
+
+function textOf(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
+
+/**
+ * Choice field with the same API as a native select, but it opens a glass list (bottom sheet on phones,
+ * popover on wide screens). The native picker is drawn by the OS and cannot match the app's glass style.
+ */
+export function Select({ id, value, onChange, disabled, className = "", children, ...aria }: SelectProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+
+  const options: SheetOption[] = Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>(child)) return [];
+    const label = textOf(child.props.children);
+    return [{ value: String(child.props.value ?? label), label, disabled: child.props.disabled }];
+  });
+  const selected = options.find((o) => o.value === value);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+
+  // The field's own label (Field renders <label for=id>) names the list when there is no aria-label.
+  function titleText() {
+    const own = aria["aria-label"];
+    if (own) return own;
+    const label = id ? document.querySelector(`label[for="${CSS.escape(id)}"]`)?.textContent?.trim() : "";
+    return label || "Choose";
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        id={id}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={aria["aria-label"]}
+        aria-describedby={aria["aria-describedby"]}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className={`${INPUT_BASE} group flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:ring-3 aria-expanded:ring-brand/30 ${className}`}
+      >
+        <span className={`min-w-0 flex-1 truncate ${value === "" ? "text-muted" : ""}`}>{selected?.label ?? ""}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-aria-expanded:rotate-180" aria-hidden="true" />
+      </button>
+      <OptionSheet
+        open={open}
+        onClose={close}
+        anchorRef={triggerRef}
+        listId={listId}
+        title={open ? titleText() : ""}
+        options={options}
+        value={value}
+        onSelect={(v) => {
+          close();
+          if (v !== value) onChange?.({ target: { value: v } });
+        }}
+      />
+    </>
+  );
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {

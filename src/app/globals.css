@@ -324,6 +324,165 @@
     pointer-events: none;
   }
 
+  /* Choice list (replaces the native select picker): clear acrylic with the same diagonal reflection as the
+     bars. Denser than the bars so row text keeps contrast over whatever scrolls behind. */
+  .glass-menu {
+    isolation: isolate;
+    border: 1px solid var(--glass-border);
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.72) 0%, rgb(255 255 255 / 0.5) 55%, rgb(255 255 255 / 0.66) 100%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 rgb(255 255 255 / 0.3),
+      0 28px 56px -18px rgb(15 23 42 / 0.5),
+      0 4px 14px -4px rgb(15 23 42 / 0.2);
+  }
+  .glass-menu::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 48%, transparent 49%);
+    pointer-events: none;
+  }
+  .dark .glass-menu {
+    border-color: rgb(255 255 255 / 0.24);
+    background: linear-gradient(160deg, rgb(40 50 80 / 0.78) 0%, rgb(22 29 50 / 0.68) 55%, rgb(34 44 74 / 0.76) 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 28px 56px -18px rgb(0 0 0 / 0.7);
+  }
+  .dark .glass-menu::before {
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.04) 48%, transparent 49%);
+  }
+
+  /* One row in the list: soft lift under the pointer or arrow keys, bright glass pill when selected. */
+  .glass-option {
+    color: var(--ink);
+    border: 1px solid transparent;
+    transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+  }
+  .glass-option[data-active] {
+    background: rgb(255 255 255 / 0.55);
+  }
+  .glass-option[aria-selected="true"] {
+    color: #1d4ed8;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.5));
+    border-color: rgb(255 255 255 / 0.95);
+    box-shadow:
+      0 0 0 0.5px rgb(29 78 216 / 0.22),
+      inset 0 1px 0 #ffffff,
+      0 4px 12px -4px rgb(29 78 216 / 0.35);
+  }
+  .dark .glass-option[data-active] {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .dark .glass-option[aria-selected="true"] {
+    color: #93b4ff;
+    background: rgb(255 255 255 / 0.16);
+    border-color: rgb(255 255 255 / 0.3);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+
+  /* Clear-glass key (keypad, date, close): more transparent than .glass-btn, with the diagonal reflection and a
+     clear pressed state: it sinks, brightens and picks up a faint blue halo. */
+  .glass-key {
+    position: relative;
+    isolation: isolate;
+    cursor: pointer;
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.36) 0%, rgb(255 255 255 / 0.12) 55%, rgb(255 255 255 / 0.24) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      inset 0 -1px 0 rgb(255 255 255 / 0.3),
+      0 6px 14px -8px rgb(15 23 42 / 0.3);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.12s ease, box-shadow 0.12s ease;
+  }
+  .glass-key::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.1) 48%, transparent 49%);
+    pointer-events: none;
+  }
+  .glass-key:active:not(:disabled) {
+    transform: scale(0.95);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.7) 0%, rgb(255 255 255 / 0.4) 100%);
+    box-shadow:
+      inset 0 2px 6px rgb(18 28 64 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.85),
+      0 0 0 3px rgb(29 78 216 / 0.16);
+  }
+  .glass-key:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .dark .glass-key {
+    border-color: rgb(255 255 255 / 0.22);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.05) 55%, rgb(255 255 255 / 0.09) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 6px 14px -8px rgb(0 0 0 / 0.5);
+  }
+  .dark .glass-key::before {
+    background: linear-gradient(135deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0.04) 48%, transparent 49%);
+  }
+  .dark .glass-key:active:not(:disabled) {
+    background: rgb(255 255 255 / 0.26);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.35), 0 0 0 3px rgb(64 156 255 / 0.28);
+  }
+
+  /* Category tile: when selected it gets a bright glass frame ringed in the category's own colour (--cat). */
+  .cat-tile {
+    border: 1px solid transparent;
+    transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .cat-tile[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.46));
+    border-color: rgb(255 255 255 / 0.98);
+    box-shadow:
+      0 0 0 1.5px color-mix(in srgb, var(--cat) 75%, transparent),
+      inset 0 1px 0 #ffffff,
+      0 6px 12px -8px var(--cat);
+  }
+  .dark .cat-tile[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.16);
+    border-color: rgb(255 255 255 / 0.32);
+    box-shadow:
+      0 0 0 1.5px color-mix(in srgb, var(--cat) 80%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.25);
+  }
+
+  /* Add-transaction sheet: a diagonal reflection and two glints sit inside the frame. They stay inside, so the
+     sheet's overflow clipping cannot cut them, and they paint under the content (z-index -1 in an isolated context). */
+  .glass-sheet {
+    isolation: isolate;
+  }
+  .glass-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(64px 5px at 22% 3px, rgb(255 255 255 / 0.95), transparent 70%),
+      radial-gradient(48px 4px at 78% calc(100% - 3px), rgb(255 255 255 / 0.8), transparent 70%),
+      linear-gradient(135deg, rgb(255 255 255 / 0.4) 0%, rgb(255 255 255 / 0.08) 38%, transparent 39%);
+  }
+  .dark .glass-sheet::after {
+    background:
+      radial-gradient(64px 5px at 22% 3px, rgb(255 255 255 / 0.45), transparent 70%),
+      radial-gradient(48px 4px at 78% calc(100% - 3px), rgb(255 255 255 / 0.3), transparent 70%),
+      linear-gradient(135deg, rgb(255 255 255 / 0.12) 0%, rgb(255 255 255 / 0.03) 38%, transparent 39%);
+  }
+
   /* Tactile glass control: swells on press, settles back. */
   .glass-btn {
     position: relative;
@@ -366,6 +525,20 @@
     background: var(--lg-pill);
     border-color: var(--lg-border);
     box-shadow: var(--lg-control-shadow);
+  }
+  /* Selected segment (Expense / Income / Transfer): brighter glass, thin bright rim, faint blue edge. */
+  .lens[aria-checked="true"] {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.55));
+    border-color: rgb(255 255 255 / 0.98);
+    box-shadow:
+      0 0 0 0.5px rgb(29 78 216 / 0.22),
+      inset 0 1px 0 #ffffff,
+      0 4px 12px -4px rgb(18 28 64 / 0.3);
+  }
+  .dark .lens[aria-checked="true"] {
+    background: rgb(255 255 255 / 0.18);
+    border-color: rgb(255 255 255 / 0.34);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
   }
 
   /* Recessed well for text fields and the note. */

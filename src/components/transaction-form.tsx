@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpDown, ChevronDown, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ArrowUpDown, Check, ChevronDown, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, fromMinor, toMinor } from "@/lib/money";
@@ -10,6 +10,7 @@ import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad"
 import { BankBadge } from "./bank-badge";
 import { DatePicker, formatDay } from "./date-picker";
 import { getIcon } from "./icons";
+import { OptionSheet, type SheetOption } from "./option-sheet";
 
 type TxType = "income" | "expense" | "transfer";
 
@@ -209,14 +210,14 @@ export function TransactionForm({
         role="dialog"
         aria-modal="true"
         aria-label={editing ? "Edit transaction" : "Add transaction"}
-        className="sheet-enter glass-elevated relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
+        className="sheet-enter glass-elevated glass-sheet relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
       >
         {/* Header: close, type switch, delete */}
         <div className="flex shrink-0 items-center gap-2 px-4 pt-4">
-          <button onClick={onClose} aria-label="Close" className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="glass-key grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
             <X className="h-5 w-5" />
           </button>
-          <div role="radiogroup" aria-label="Transaction type" className="grid flex-1 grid-cols-3 gap-1 rounded-full bg-surface-2 p-1">
+          <div role="radiogroup" aria-label="Transaction type" className="glass-field grid flex-1 grid-cols-3 gap-1 rounded-full p-1">
             {(Object.keys(TYPE_META) as TxType[]).map((t) => (
               <button
                 key={t}
@@ -229,8 +230,8 @@ export function TransactionForm({
                   setCategoryId(null);
                   if (t === "transfer" && (!toAccountId || toAccountId === accountId)) setToAccountId(otherAccount(accountId));
                 }}
-                className={`lens min-h-11 rounded-full text-sm font-bold transition disabled:opacity-60 ${
-                  type === t ? TYPE_META[t].text : "text-muted hover:text-ink"
+                className={`lens min-h-11 rounded-full text-sm transition disabled:opacity-60 ${
+                  type === t ? `font-extrabold ${TYPE_META[t].text}` : "font-bold text-muted hover:text-ink"
                 }`}
               >
                 {TYPE_META[t].label}
@@ -249,7 +250,7 @@ export function TransactionForm({
         {/* Amount */}
         <div className="shrink-0 px-6 pb-2 pt-3 text-center" aria-live="polite">
           <p className={`text-sm font-semibold ${meta.text}`}>{currency}</p>
-          <p className={`display-num truncate text-5xl font-bold tracking-tight sm:text-6xl ${digits === "" ? "text-muted/60" : meta.text}`}>
+          <p className={`display-num truncate text-5xl font-bold tracking-tight sm:text-6xl ${digits === "" ? "text-ink/70" : meta.text}`}>
             {amountText}
           </p>
         </div>
@@ -295,7 +296,7 @@ export function TransactionForm({
           <div className="min-h-0 flex-1 overflow-y-auto px-4">
             <p className="sr-only">Category</p>
             {/* One horizontal row: the categories never clip against the keypad, and a peeking tile signals more. */}
-            <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-1 pb-2 [scrollbar-width:none]">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pt-2 pb-3 [scrollbar-width:none]">
               {visibleCategories.map((c) => {
                 const selected = categoryId === c.id;
                 const Icon = getIcon(c.icon);
@@ -305,21 +306,28 @@ export function TransactionForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setCategoryId(selected ? null : c.id)}
-                    className="flex w-[92px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl px-1 pt-1 pb-1 text-center transition active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2"
+                    // The selected tile gets a bright glass frame ringed in its own colour (see .cat-tile).
+                    style={{ ["--cat" as string]: c.color }}
+                    className="cat-tile flex w-[92px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl px-1 pt-1.5 pb-1 text-center transition active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <span
-                      className={`grid h-12 w-12 place-items-center rounded-2xl text-white transition ${selected ? "ring-2 ring-offset-2 ring-offset-surface" : ""}`}
+                      className="relative grid h-12 w-12 place-items-center rounded-2xl text-white transition"
                       style={{
                         background: `linear-gradient(145deg, ${c.color}, color-mix(in srgb, ${c.color} 70%, #000))`,
                         boxShadow: `0 8px 16px -8px ${c.color}`,
-                        ["--tw-ring-color" as string]: c.color,
                       }}
                       aria-hidden="true"
                     >
                       <Icon className="h-[22px] w-[22px]" strokeWidth={2.2} />
+                      {/* A check as well as the frame, so the choice never depends on colour alone. */}
+                      {selected && (
+                        <span className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full border border-white bg-white text-[#1d4ed8] shadow-sm">
+                          <Check className="h-3 w-3" strokeWidth={3.2} />
+                        </span>
+                      )}
                     </span>
                     <span
-                      className={`line-clamp-2 min-h-[2.25rem] w-full text-[12px] leading-tight break-words ${
+                      className={`line-clamp-2 min-h-[2.25rem] w-full text-[11px] leading-tight break-words ${
                         selected ? "font-bold text-ink" : "font-semibold text-muted"
                       }`}
                     >
@@ -338,7 +346,7 @@ export function TransactionForm({
 
         {/* Date and note on one row, so the date stays on screen on a phone */}
         <div className="flex shrink-0 items-center gap-2 px-4 pt-2">
-          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-btn min-h-11 shrink-0 px-3" />
+          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-key min-h-11 shrink-0 px-3 text-sm font-semibold text-ink" />
           <label className="sr-only" htmlFor="tx-note">
             Note
           </label>
@@ -361,7 +369,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("000")}
                 aria-label="Add three zeros"
-                className="glass-btn min-h-12 text-lg font-bold text-ink"
+                className="glass-key min-h-12 text-lg font-bold text-ink"
               >
                 000
               </button>
@@ -371,7 +379,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("back")}
                 aria-label="Delete last digit"
-                className="glass-btn grid min-h-12 place-items-center text-ink"
+                className="glass-key grid min-h-12 place-items-center text-ink"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -380,7 +388,7 @@ export function TransactionForm({
                 key={`k${i}`}
                 type="button"
                 onClick={() => press(key)}
-                className="glass-btn display-num min-h-12 text-2xl font-semibold text-ink"
+                className="glass-key display-num min-h-12 text-2xl font-semibold text-ink"
               >
                 {key}
               </button>
@@ -441,6 +449,35 @@ function WalletRow({
 }) {
   const Icon = getIcon(walletIconKey(account));
   const accent = account?.color ?? "var(--brand)";
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const closeList = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+  const sheetOptions: SheetOption[] = options.map((o) => {
+    const OptionIcon = getIcon(walletIconKey(o));
+    return {
+      value: o.id,
+      label: o.name,
+      // Fixed column: logos differ in width, and the wallet names must still line up.
+      leading: (
+        <span className="flex w-[68px] shrink-0 items-center justify-center">
+        <BankBadge
+          name={o.name}
+          color={o.color}
+          size={30}
+          fallback={
+            <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-lg" style={{ backgroundColor: `color-mix(in srgb, ${o.color ?? "var(--brand)"} 18%, transparent)`, color: o.color ?? "var(--brand)" }} aria-hidden="true">
+              <OptionIcon className="h-4 w-4" />
+            </span>
+          }
+        />
+        </span>
+      ),
+    };
+  });
   return (
     <div className={`relative flex min-h-16 items-center gap-3 py-2 pl-4 ${hasSwap ? "pr-16" : "pr-4"}`}>
       <BankBadge
@@ -458,13 +495,31 @@ function WalletRow({
         <span className="block truncate text-[15px] font-bold">{account?.name ?? "Choose a wallet"}</span>
       </span>
       <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-      <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </select>
+      {/* Invisible button over the whole row: opens the glass list instead of the native OS picker. */}
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={`${ariaLabel}: ${account?.name ?? "none"}`}
+        onClick={() => setOpen((o) => !o)}
+        className="absolute inset-0 h-full w-full cursor-pointer rounded-[inherit] focus-visible:ring-3 focus-visible:ring-brand/40 focus-visible:outline-none"
+      />
+      <OptionSheet
+        open={open}
+        onClose={closeList}
+        anchorRef={triggerRef}
+        listId={listId}
+        title={label}
+        options={sheetOptions}
+        value={value}
+        onSelect={(v) => {
+          closeList();
+          onChange(v);
+        }}
+      />
     </div>
   );
 }
