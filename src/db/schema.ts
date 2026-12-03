@@ -93,6 +93,19 @@ export const stockHoldings = pgTable(
   ],
 );
 
+/**
+ * Latest closing price per ticker, shared by every user. Written by the price job
+ * (scripts/update_stock_prices.py) after each market close; the wallet only reads it.
+ */
+export const stockPrices = pgTable("stock_prices", {
+  symbol: text("symbol").primaryKey(),
+  // Closing price per share in VND.
+  priceVnd: bigint("price_vnd", { mode: "number" }).notNull(),
+  // Trading day the closing price belongs to.
+  priceDate: date("price_date", { mode: "string" }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const categories = pgTable(
   "categories",
   {
@@ -176,6 +189,7 @@ export const schema = {
   sessions,
   accounts,
   stockHoldings,
+  stockPrices,
   categories,
   transactions,
   budgets,

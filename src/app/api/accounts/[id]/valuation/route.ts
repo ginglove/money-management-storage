@@ -1,19 +1,18 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { getDb } from "@/db";
-import { accounts, stockHoldings } from "@/db/schema";
+import { accounts, stockHoldings, stockPrices } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { apiError, json, notFound, unauthorized, withApi } from "@/lib/http";
 import { listAccountsWithBalance } from "@/lib/queries";
 import { totalAsset, valueHoldings } from "@/lib/portfolio";
-import { getLatestQuotes } from "@/lib/stock-prices";
 import { idSchema } from "@/lib/validation";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 /**
- * Live total for a stock wallet: cash in the wallet plus the market value of every holding.
- * Prices are fetched on the server, so the browser never talks to VNDirect directly.
+ * Total for a stock wallet: cash in the wallet plus the market value of every holding, priced
+ * from the latest closing prices in stock_prices (written by the price job after each close).
  */
 export const GET = withApi<Ctx>(async (_req: NextRequest, { params }) => {
   const user = await getCurrentUser();
@@ -44,12 +43,19 @@ export const GET = withApi<Ctx>(async (_req: NextRequest, { params }) => {
     listAccountsWithBalance(user.id),
   ]);
 
-  const quotes = await getLatestQuotes(holdings.map((h) => h.symbol));
-  const prices = new Map([...quotes].map(([symbol, quote]) => [symbol, quote.price]));
+  const symbols = [...new Set(holdings.map((h) => h.symbol))];
+  const priceRows = symbols.length
+    ? await db
+        .select({ symbol: stockPrices.symbol, priceVnd: stockPrices.priceVnd, priceDate: stockPrices.priceDate })
+        .from(stockPrices)
+        .where(inArray(stockPrices.symbol, symbols))
+    : [];
+  const prices = new Map(priceRows.map((r) => [r.symbol, r.priceVnd]));
   const valuation = valueHoldings(holdings, prices);
 
   const cash = wallet.find((a) => a.id === id)?.balance ?? 0;
-  const quotedAt = [...quotes.values()].map((q) => q.fetchedAt).filter((t): t is string => t !== null).sort().at(-1) ?? null;
+  // The oldest closing date among the held tickers, so a stale total is visible.
+  const pricesAsOf = priceRows.map((r) => r.priceDate).sort()[0] ?? null;
   const mainCurrency = user.currency;
 
   return json({
@@ -61,7 +67,7 @@ export const GET = withApi<Ctx>(async (_req: NextRequest, { params }) => {
     // Null when the wallet's currency is not VND: holdings are priced in VND, so no total is shown.
     totalAsset: totalAsset(cash, valuation.marketValue, mainCurrency),
     unpriced: valuation.unpriced,
-    quotedAt,
+    pricesAsOf,
     holdings: valuation.holdings,
   });
 });

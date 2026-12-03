@@ -1,5 +1,5 @@
 -- Ledgerly: create the full schema on an EMPTY PostgreSQL database (e.g. Neon).
--- Equivalent to running drizzle/0000_init.sql, 0001_guest_profiles.sql and 0002_consent_and_stock_holdings.sql in order.
+-- Equivalent to running drizzle/0000_init.sql, 0001_guest_profiles.sql, 0002_consent_and_stock_holdings.sql and 0003_stock_prices.sql in order.
 -- Do not run this on a database where those migrations have already been applied.
 -- Money amounts are stored as integers in the currency's minor unit.
 
@@ -79,6 +79,13 @@ CREATE TABLE "goals" (
 	"target_date" date,
 	"color" text DEFAULT '#f59e0b' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "stock_prices" (
+	"symbol" text PRIMARY KEY NOT NULL,
+	"price_vnd" bigint NOT NULL,
+	"price_date" date NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "stock_holdings" (

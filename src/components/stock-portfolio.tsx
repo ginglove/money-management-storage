@@ -10,8 +10,6 @@ import { formatMoney } from "@/lib/money";
 import type { AccountRow } from "@/lib/types";
 import type { ValuedHolding } from "@/lib/portfolio";
 
-const REFRESH_MS = 60_000;
-
 export type Valuation = {
   currency: string;
   cashBalance: number;
@@ -19,15 +17,17 @@ export type Valuation = {
   costBasis: number;
   totalAsset: number | null;
   unpriced: string[];
-  quotedAt: string | null;
+  /** Oldest closing-price date among the held tickers (YYYY-MM-DD), or null when none are saved. */
+  pricesAsOf: string | null;
   holdings: ValuedHolding[];
 };
 
 /** Money in VND, the market currency. Holdings are always shown in dong, whatever the wallet currency. */
 const vnd = (amount: number) => formatMoney(amount, "VND");
 
-function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+/** Closing prices belong to a trading day, so the label shows the date only. */
+function dayLabel(day: string) {
+  return new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function StockPortfolio({
@@ -63,11 +63,6 @@ export function StockPortfolio({
 
   useEffect(() => {
     load();
-    // Refresh while the page is open. Pausing when hidden avoids wasted calls to VNDirect.
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, REFRESH_MS);
-    return () => window.clearInterval(timer);
   }, [load]);
 
   function openNew() {
@@ -183,7 +178,9 @@ export function StockPortfolio({
         <div className="min-w-[10rem] flex-1">
           <h2 className="truncate text-lg font-semibold">{account.name}</h2>
           <p className="text-xs text-muted">
-            {valuation?.quotedAt ? `Prices from VNDirect, updated ${timeLabel(valuation.quotedAt)}` : "Live prices from VNDirect"}
+            {valuation?.pricesAsOf
+              ? `Closing prices as of ${dayLabel(valuation.pricesAsOf)}`
+              : "No closing prices saved yet for these tickers"}
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
@@ -229,8 +226,8 @@ export function StockPortfolio({
 
           {valuation.unpriced.length > 0 && (
             <Alert>
-              No live price for {valuation.unpriced.join(", ")}. {valuation.unpriced.length === 1 ? "It is" : "They are"} left out of
-              the total until VNDirect responds.
+              No closing price saved for {valuation.unpriced.join(", ")}. {valuation.unpriced.length === 1 ? "It is" : "They are"} left
+              out of the total until the price update runs.
             </Alert>
           )}
 

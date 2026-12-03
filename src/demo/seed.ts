@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { accounts, budgets, categories, goals, transactions, users } from "@/db/schema";
+import { accounts, budgets, categories, goals, stockPrices, transactions, users } from "@/db/schema";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/lib/defaults";
 import { monthOf, monthRange, shiftMonth, todayString } from "@/lib/dates";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
@@ -160,6 +160,12 @@ export async function seedDemoData(db: Db): Promise<void> {
   });
 
   await db.insert(transactions).values(rows);
+
+  // Sample closing prices so the stock wallet has data in demo mode. Not real market data.
+  await db.insert(stockPrices).values([
+    { symbol: "VNM", priceVnd: 72_500, priceDate: todayString() },
+    { symbol: "FPT", priceVnd: 118_000, priceDate: todayString() },
+  ]);
 
   await db.insert(budgets).values([
     { userId, categoryId: cat("Food & Drink"), amount: 4_000_000 },
