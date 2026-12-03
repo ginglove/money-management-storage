@@ -192,6 +192,13 @@
     backdrop-filter: blur(22px) saturate(210%) contrast(104%);
   }
   .glass { background: var(--lg-fill); }
+  /* Tappable glass card: lightens on hover without a transform, which clips the rim on some engines. */
+  .glass-tile {
+    transition: background-color 0.18s ease;
+  }
+  .glass-tile:hover {
+    background: var(--lg-fill-elevated);
+  }
   .glass-elevated {
     background: var(--lg-fill-elevated);
     -webkit-backdrop-filter: blur(32px) saturate(220%) contrast(105%);

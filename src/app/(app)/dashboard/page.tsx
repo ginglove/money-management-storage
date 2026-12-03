@@ -93,7 +93,7 @@ export default function DashboardPage() {
             const Icon = getIcon(a.icon);
             return (
               <li key={a.id} className="snap-start">
-                <Link href="/accounts" className="glass block w-44 p-4 transition hover:-translate-y-0.5">
+                <Link href="/accounts" className="glass glass-tile block w-44 p-4">
                   <BankBadge
                     name={a.name}
                     color={a.color}

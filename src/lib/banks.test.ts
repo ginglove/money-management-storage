@@ -12,11 +12,15 @@ describe("findBank", () => {
     ["MB Bank", "mbbank"],
     ["MoMo wallet", "momo"],
     ["ZaloPay", "zalopay"],
+    ["MSB", "msb"],
+    ["Maritime Bank card", "msb"],
+    ["ABBank", "abbank"],
+    ["AB Bank savings", "abbank"],
   ])("resolves %s to %s", (name, id) => {
     expect(findBank(name)?.id).toBe(id);
   });
 
-  it.each(["Cash wallet", "Visa Platinum", "Savings", "Ocean"])("returns null for %s", (name) => {
+  it.each(["Cash wallet", "Visa Platinum", "Savings", "Ocean", "Mobile money"])("returns null for %s", (name) => {
     expect(findBank(name)).toBeNull();
   });
 

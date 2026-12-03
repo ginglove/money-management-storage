@@ -23,7 +23,8 @@ export function BankBadge({
   if (!bank) return <>{fallback}</>;
 
   if (bank.logo) {
-    const logoHeight = Math.round(size * 0.55);
+    // Wordmarks are wide, so they sit smaller; square marks need more height to read at the same size.
+    const logoHeight = Math.round(size * (bank.square ? 0.72 : 0.55));
     return (
       <span
         className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white px-2 shadow-sm ring-1 ring-black/5"

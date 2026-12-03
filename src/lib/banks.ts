@@ -8,6 +8,8 @@ export type BankInfo = {
   name: string;
   short: string;
   logo?: string;
+  /** The logo is a square mark rather than a wordmark, so it can be drawn larger. */
+  square?: boolean;
   pattern: RegExp;
 };
 
@@ -19,6 +21,8 @@ export const BANKS: BankInfo[] = [
   { id: "acb", name: "ACB", short: "ACB", logo: "/banks/acb.svg", pattern: /\bacb\b/i },
   { id: "sacombank", name: "Sacombank", short: "STB", logo: "/banks/sacombank.svg", pattern: /sacombank|\bstb\b/i },
   { id: "tpbank", name: "TPBank", short: "TPB", logo: "/banks/tpbank.png", pattern: /tpbank|tp ?bank|\btpb\b/i },
+  { id: "msb", name: "MSB", short: "MSB", logo: "/banks/msb.png", square: true, pattern: /\bmsb\b|maritime bank|hang hai|hàng hải/i },
+  { id: "abbank", name: "ABBank", short: "ABB", logo: "/banks/abbank.png", pattern: /\babbank\b|\bab ?bank\b/i },
   { id: "vpbank", name: "VPBank", short: "VPB", pattern: /vpbank|\bvpb\b/i },
   { id: "mbbank", name: "MB Bank", short: "MB", pattern: /\bmb ?bank\b|\bmbbank\b|military bank/i },
   { id: "agribank", name: "Agribank", short: "AGR", pattern: /agribank|agri ?bank/i },
