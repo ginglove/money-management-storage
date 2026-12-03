@@ -192,7 +192,7 @@ export function TransactionForm({
         className="sheet-enter glass-elevated relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
       >
         {/* Header: close, type switch, delete */}
-        <div className="flex items-center gap-2 px-4 pt-4">
+        <div className="flex shrink-0 items-center gap-2 px-4 pt-4">
           <button onClick={onClose} aria-label="Close" className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
             <X className="h-5 w-5" />
           </button>
@@ -226,7 +226,7 @@ export function TransactionForm({
         </div>
 
         {/* Amount */}
-        <div className="px-6 pb-2 pt-3 text-center" aria-live="polite">
+        <div className="shrink-0 px-6 pb-2 pt-3 text-center" aria-live="polite">
           <p className={`text-sm font-semibold ${meta.text}`}>{currency}</p>
           <p className={`display-num truncate text-5xl font-bold tracking-tight sm:text-6xl ${digits === "" ? "text-muted/60" : meta.text}`}>
             {amountText}
@@ -234,7 +234,7 @@ export function TransactionForm({
         </div>
 
         {/* Wallet and date */}
-        <div className="flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
           <WalletChip
             label={type === "transfer" ? "From" : "Wallet"}
             value={walletName(accountId)}
@@ -305,7 +305,7 @@ export function TransactionForm({
         </div>
 
         {/* Keypad */}
-        <div className="grid grid-cols-3 gap-2 px-4 pt-3" role="group" aria-label="Keypad">
+        <div className="grid shrink-0 grid-cols-3 gap-2 px-4 pt-3" role="group" aria-label="Keypad">
           {KEYS.flat().map((key, i) =>
             key === "" ? (
               <button
@@ -341,7 +341,7 @@ export function TransactionForm({
         </div>
 
         {/* Save */}
-        <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {error && (
             <p role="alert" className="mb-2 rounded-xl bg-danger-bg px-3 py-2 text-center text-sm font-medium text-spend">
               {error}
