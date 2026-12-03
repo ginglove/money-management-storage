@@ -53,7 +53,7 @@ export default function DashboardPage() {
       </header>
 
       {/* Hero: balance and month flow */}
-      <section aria-labelledby="balance-heading" className="hero-gradient relative overflow-hidden rounded-[2rem] p-6 text-white shadow-xl shadow-brand/25 sm:p-8">
+      <section aria-labelledby="balance-heading" className="hero-glass rounded-[32px] p-6 sm:p-8">
         <div aria-hidden="true" className="pointer-events-none absolute -top-14 -right-10 h-48 w-48 rounded-full bg-white/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-20 h-36 w-36 rounded-full bg-sun/40 blur-2xl" />
         <p id="balance-heading" className="text-sm font-semibold text-white/90">
@@ -92,7 +92,7 @@ export default function DashboardPage() {
             const Icon = getIcon(a.icon);
             return (
               <li key={a.id} className="snap-start">
-                <Link href="/accounts" className="block w-44 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5">
+                <Link href="/accounts" className="glass block w-44 p-4 transition hover:-translate-y-0.5">
                   <span className="grid h-9 w-9 place-items-center rounded-xl" style={{ backgroundColor: `${a.color}26`, color: a.color }}>
                     <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                   </span>
@@ -235,7 +235,7 @@ export default function DashboardPage() {
 
 function FlowPill({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-2xl bg-white/15 p-3.5 backdrop-blur-sm">
+    <div className="min-w-0 rounded-[20px] border border-white/35 bg-white/15 p-3.5 shadow-[inset_0_1px_1px_rgb(255_255_255/0.48)] backdrop-blur-sm">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-white/90">
         {icon}
         {label}

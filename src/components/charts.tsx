@@ -32,7 +32,7 @@ export function TrendChart({
           />
           <Tooltip
             cursor={{ fill: "var(--surface-2)" }}
-            contentStyle={{ borderRadius: 16, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}
+            contentStyle={{ borderRadius: 16, border: "1px solid var(--line)", background: "var(--tooltip-bg)", color: "var(--ink)" }}
             formatter={(value, name) => [formatMoney(Number(value), currency), name === "income" ? "Income" : "Expense"]}
           />
           <Bar dataKey="income" fill="var(--income)" radius={[8, 8, 0, 0]} maxBarSize={22} />
@@ -72,7 +72,7 @@ export function CategoryDonut({
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{ borderRadius: 16, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}
+            contentStyle={{ borderRadius: 16, border: "1px solid var(--line)", background: "var(--tooltip-bg)", color: "var(--ink)" }}
             formatter={(value) => formatMoney(Number(value), currency)}
           />
         </PieChart>

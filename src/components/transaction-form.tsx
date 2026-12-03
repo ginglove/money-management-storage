@@ -25,10 +25,10 @@ export type EditableTransaction = {
   categoryId: string | null;
 };
 
-const TYPE_META: Record<TxType, { label: string; solid: string; text: string; soft: string }> = {
-  expense: { label: "Expense", solid: "bg-spend text-white", text: "text-spend", soft: "bg-spend/12" },
-  income: { label: "Income", solid: "bg-income text-white", text: "text-income", soft: "bg-income/12" },
-  transfer: { label: "Transfer", solid: "bg-transfer text-white", text: "text-transfer", soft: "bg-transfer/12" },
+const TYPE_META: Record<TxType, { label: string; text: string }> = {
+  expense: { label: "Expense", text: "text-spend" },
+  income: { label: "Income", text: "text-income" },
+  transfer: { label: "Transfer", text: "text-transfer" },
 };
 
 const KEYS: (KeypadKey | "")[][] = [
@@ -183,17 +183,17 @@ export function TransactionForm({
     occurredOn === todayString() ? "Today" : occurredOn === shiftDay(todayString(), -1) ? "Yesterday" : occurredOn;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="presentation">
-      <button aria-label="Close" className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" onClick={onClose} tabIndex={-1} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-2.5 sm:items-center sm:p-6" role="presentation">
+      <button aria-label="Close" className="absolute inset-0 bg-[rgb(10_18_40/0.24)] backdrop-blur-[6px]" onClick={onClose} tabIndex={-1} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editing ? "Edit transaction" : "Add transaction"}
-        className="sheet-enter relative flex h-[94dvh] w-full flex-col overflow-hidden rounded-t-[2rem] bg-surface shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-[2rem]"
+        className="sheet-enter glass-elevated relative flex h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-[32px] sm:h-auto sm:max-h-[92dvh] sm:max-w-md"
       >
         {/* Header: close, type switch, delete */}
         <div className="flex items-center gap-2 px-4 pt-4">
-          <button onClick={onClose} aria-label="Close" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+          <button onClick={onClose} aria-label="Close" className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
             <X className="h-5 w-5" />
           </button>
           <div role="radiogroup" aria-label="Transaction type" className="grid flex-1 grid-cols-3 gap-1 rounded-full bg-surface-2 p-1">
@@ -208,8 +208,8 @@ export function TransactionForm({
                   setType(t);
                   setCategoryId(null);
                 }}
-                className={`min-h-10 rounded-full text-sm font-bold transition disabled:opacity-60 ${
-                  type === t ? TYPE_META[t].solid : "text-muted hover:text-ink"
+                className={`lens min-h-10 rounded-full text-sm font-bold transition disabled:opacity-60 ${
+                  type === t ? TYPE_META[t].text : "text-muted hover:text-ink"
                 }`}
               >
                 {TYPE_META[t].label}
@@ -217,7 +217,7 @@ export function TransactionForm({
             ))}
           </div>
           {editing ? (
-            <button onClick={remove} disabled={saving} aria-label="Delete transaction" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-spend">
+            <button onClick={remove} disabled={saving} aria-label="Delete transaction" className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-spend">
               <Trash2 className="h-5 w-5" />
             </button>
           ) : (
@@ -248,7 +248,7 @@ export function TransactionForm({
               <WalletChip label="To" value={walletName(toAccountId)} options={accounts.filter((a) => a.id !== accountId)} selected={toAccountId} onChange={setToAccountId} />
             </>
           )}
-          <label className="flex min-h-14 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-surface-2 px-3 text-sm font-semibold">
+          <label className="glass-btn flex min-h-14 shrink-0 cursor-pointer items-center gap-2 px-3 text-sm font-semibold">
             <CalendarDays className="h-4 w-4 text-muted" aria-hidden="true" />
             <span>{dateLabel}</span>
             <span className="sr-only">Date</span>
@@ -269,9 +269,7 @@ export function TransactionForm({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setCategoryId(selected ? null : c.id)}
-                    className={`relative flex flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-center transition ${
-                      selected ? "bg-surface-2 ring-2 ring-brand" : "hover:bg-surface-2"
-                    }`}
+                    className="glass-btn relative flex flex-col items-center gap-1.5 px-1 py-2.5 text-center"
                   >
                     <CategoryIcon name={c.icon} color={c.color} className="h-12 w-12 rounded-2xl" />
                     <span className="line-clamp-2 min-h-[2.25rem] text-[12px] leading-tight font-semibold">{c.name}</span>
@@ -302,7 +300,7 @@ export function TransactionForm({
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
             placeholder={selectedCategory ? `Note for ${selectedCategory.name}` : "Add a note"}
-            className="min-h-11 w-full rounded-2xl bg-surface-2 px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
+            className="glass-field min-h-11 w-full rounded-2xl px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
           />
         </div>
 
@@ -315,7 +313,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("000")}
                 aria-label="Add three zeros"
-                className="min-h-14 rounded-2xl bg-surface-2 text-lg font-bold text-ink hover:brightness-95 active:scale-95"
+                className="glass-btn min-h-14 text-lg font-bold text-ink"
               >
                 000
               </button>
@@ -325,7 +323,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => press("back")}
                 aria-label="Delete last digit"
-                className="grid min-h-14 place-items-center rounded-2xl bg-surface-2 text-ink hover:brightness-95 active:scale-95"
+                className="glass-btn grid min-h-14 place-items-center text-ink"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -334,7 +332,7 @@ export function TransactionForm({
                 key={`k${i}`}
                 type="button"
                 onClick={() => press(key)}
-                className="display-num min-h-14 rounded-2xl bg-surface text-2xl font-bold text-ink ring-1 ring-line hover:bg-surface-2 active:scale-95"
+                className="glass-btn display-num min-h-14 text-2xl font-semibold text-ink"
               >
                 {key}
               </button>
@@ -353,7 +351,7 @@ export function TransactionForm({
             type="button"
             onClick={save}
             disabled={saving || !amount || accounts.length === 0}
-            className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 ${meta.solid}`}
+            className="save-btn flex min-h-14 w-full items-center justify-center gap-2 text-base font-semibold transition"
           >
             {saving ? "Saving..." : editing ? "Save changes" : `Save ${meta.label.toLowerCase()}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}
           </button>
@@ -378,7 +376,7 @@ function WalletChip({
   onChange: (id: string) => void;
 }) {
   return (
-    <label className="relative flex min-h-14 min-w-[9.5rem] shrink-0 cursor-pointer flex-col justify-center rounded-2xl bg-surface-2 px-3 py-1.5">
+    <label className="glass-btn relative flex min-h-14 min-w-[9.5rem] shrink-0 cursor-pointer flex-col justify-center px-3 py-1.5">
       <span className="text-[11px] font-semibold text-muted">{label}</span>
       <span className="flex items-center gap-1.5 truncate text-sm font-bold">
         {(() => {

@@ -67,10 +67,10 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
   return (
     <CurrencyContext.Provider value={user.currency}>
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface p-5 lg:flex">
+      {/* Desktop sidebar: a floating glass panel */}
+      <aside className="glass sticky top-3 m-3 hidden h-[calc(100dvh-1.5rem)] flex-col gap-6 p-5 lg:flex">
         <Brand />
-        <nav aria-label="Main" className="grid gap-1">
+        <nav aria-label="Main" className="grid gap-1.5">
           {PRIMARY_LINKS.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -78,9 +78,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-medium transition ${
-                  active ? "bg-brand text-brand-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
-                }`}
+                className="lens flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold text-muted transition hover:text-ink aria-[current=page]:text-ink"
               >
                 <item.icon className="h-[18px] w-[18px]" />
                 {item.label}
@@ -90,11 +88,11 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         </nav>
         <button
           onClick={() => setAddOpen(true)}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-4 text-sm font-semibold text-brand hover:bg-brand/15"
+          className="save-btn inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm font-semibold"
         >
           <Plus className="h-4 w-4" /> New transaction
         </button>
-        <div className="mt-auto grid gap-3 rounded-2xl bg-surface-2 p-4">
+        <div className="glass mt-auto grid gap-3 rounded-[22px] p-4">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
@@ -111,8 +109,8 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
       </aside>
 
       <div className="min-w-0">
-        {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper/90 px-4 py-3 backdrop-blur lg:hidden">
+        {/* Mobile top bar: a floating glass pill */}
+        <header className="glass sticky top-3 z-30 mx-3 mt-3 flex items-center justify-between rounded-full py-2 pl-3 pr-2 lg:hidden">
           <Brand compact />
           <div className="flex gap-2">
             <IconButton label={theme.dark ? "Switch to light mode" : "Switch to dark mode"} onClick={theme.toggle}>
@@ -121,14 +119,14 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-36 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">
           {user.isGuest && (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+            <div className="glass mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
               <p className="text-sm">
                 <span className="font-bold">You are using a guest profile.</span>{" "}
                 <span className="text-muted">Create an account to keep it safe on any device.</span>
               </p>
-              <Link href="/register" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-bold text-brand-ink hover:brightness-110">
+              <Link href="/register" className="save-btn inline-flex min-h-11 items-center px-4 text-sm font-bold">
                 Create account
               </Link>
             </div>
@@ -137,26 +135,27 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         </main>
       </div>
 
-      {/* Mobile bottom navigation with centred add button */}
-      <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden">
-        <ul className="grid grid-cols-5 items-end">
-          {MOBILE_TABS.slice(0, 2).map((t) => (
-            <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} />
-          ))}
-          <li className="flex justify-center">
-            <button
-              onClick={() => setAddOpen(true)}
-              aria-label="New transaction"
-              className="-mt-7 grid h-14 w-14 place-items-center rounded-full bg-brand text-brand-ink shadow-lg shadow-brand/30 ring-4 ring-paper transition active:scale-95"
-            >
-              <Plus className="h-6 w-6" strokeWidth={2.4} />
-            </button>
-          </li>
-          {MOBILE_TABS.slice(2).map((t) => (
-            <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} />
-          ))}
-        </ul>
-      </nav>
+      {/* Mobile tab bar: a floating glass capsule with a detached add orb */}
+      <div className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 flex items-center gap-2.5 lg:hidden">
+        <nav aria-label="Mobile" className="glass-elevated flex-1">
+          <ul className="grid h-[66px] grid-cols-4 items-center p-1.5">
+            {MOBILE_TABS.map((t) => (
+              <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} />
+            ))}
+          </ul>
+        </nav>
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          aria-label="New transaction"
+          aria-haspopup="dialog"
+          className="glass-elevated grid h-[66px] w-[66px] shrink-0 place-items-center rounded-full transition active:scale-95"
+        >
+          <span className="save-btn grid h-12 w-12 place-items-center rounded-full">
+            <Plus className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
 
       <TransactionForm open={addOpen} onClose={() => setAddOpen(false)} currency={user.currency} />
     </div>
@@ -167,14 +166,14 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-brand-ink">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+      <span className="save-btn grid h-9 w-9 place-items-center rounded-xl">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
           <path d="M4 18V6M4 18h16" />
           <path d="M8 14l4-4 3 3 5-6" />
         </svg>
       </span>
-      {!compact && <span className="display-num text-xl font-semibold tracking-tight">Ledgerly</span>}
-      {compact && <span className="display-num text-lg font-semibold">Ledgerly</span>}
+      {!compact && <span className="display-num text-xl font-bold tracking-tight">Ledgerly</span>}
+      {compact && <span className="display-num text-lg font-bold">Ledgerly</span>}
     </Link>
   );
 }
@@ -186,7 +185,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface text-muted hover:text-ink"
+      className="glass-btn grid h-11 w-11 place-items-center rounded-full text-muted hover:text-ink"
     >
       {children}
     </button>
@@ -195,13 +194,11 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 
 function TabLink({ tab, active }: { tab: { href: string; label: string; icon: typeof Plus }; active: boolean }) {
   return (
-    <li>
+    <li className="h-full">
       <Link
         href={tab.href}
         aria-current={active ? "page" : undefined}
-        className={`mx-auto flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold ${
-          active ? "text-brand" : "text-muted"
-        }`}
+        className="lens flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-semibold text-muted aria-[current=page]:text-brand"
       >
         <tab.icon className="h-5 w-5" />
         {tab.label}

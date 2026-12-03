@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-3xl border border-line bg-surface p-5 shadow-[0_1px_0_rgba(23,35,31,0.04)] sm:p-6 ${className}`}>
+    <section className={`glass p-5 sm:p-6 ${className}`}>
       {children}
     </section>
   );
@@ -34,8 +34,8 @@ export function PageHeader({
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-brand-ink hover:brightness-110",
-  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
+  primary: "save-btn",
+  secondary: "glass-btn text-ink",
   ghost: "text-ink hover:bg-surface-2",
   danger: "bg-spend text-white hover:brightness-110",
 };
@@ -72,7 +72,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 const INPUT_BASE =
-  "min-h-11 w-full rounded-2xl border border-line bg-paper px-3.5 py-2 text-[15px] text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20";
+  "glass-field min-h-11 w-full rounded-2xl px-3.5 py-2 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${INPUT_BASE} ${props.className ?? ""}`} />;
@@ -117,14 +117,14 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <button aria-label="Close dialog" className="absolute inset-0 bg-ink/45 backdrop-blur-[2px]" onClick={onClose} tabIndex={-1} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-2.5 sm:items-center sm:p-6">
+      <button aria-label="Close dialog" className="absolute inset-0 bg-[rgb(10_18_40/0.24)] backdrop-blur-[6px]" onClick={onClose} tabIndex={-1} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-6"
+        className="glass-elevated relative max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] p-5 sm:max-w-lg sm:rounded-[32px] sm:p-6"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id={titleId} className="display-num text-xl font-semibold">
