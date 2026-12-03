@@ -72,7 +72,8 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 const INPUT_BASE =
-  "glass-field min-h-11 w-full rounded-2xl px-3.5 py-2 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30";
+  // 16px on phones: iOS Safari zooms the page into any field under 16px and often leaves it shifted afterwards.
+  "glass-field min-h-11 w-full rounded-2xl px-3.5 py-2 text-base text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30 sm:text-[15px]";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${INPUT_BASE} ${props.className ?? ""}`} />;

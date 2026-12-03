@@ -346,7 +346,7 @@ export function TransactionForm({
             maxLength={500}
             onChange={(e) => setNote(e.target.value)}
             placeholder={selectedCategory ? `Note for ${selectedCategory.name}` : "Add a note"}
-            className="glass-field min-h-11 min-w-0 flex-1 rounded-2xl px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30"
+            className="glass-field min-h-11 min-w-0 flex-1 rounded-2xl px-4 text-base text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30 sm:text-[15px]"
           />
         </div>
 
