@@ -1,15 +1,16 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { BellRing, Pencil, Phone, Plus, Trash2 } from "lucide-react";
-import { Alert, Button, Card, EmptyState, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { BellRing, Pencil, Phone, Plus, Trash2, Undo2 } from "lucide-react";
+import { Alert, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { LoanForm } from "@/components/loan-form";
+import { LoanPaymentForm } from "@/components/loan-payment-form";
 import { LoanStatusPill } from "@/components/loan-status";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged, useLoader } from "@/lib/data-events";
 import { todayString } from "@/lib/dates";
-import { loanStatus, outstanding, sortLoans, summarizeLoans, type LoanRow } from "@/lib/loans";
-import { formatMoney, toMinor } from "@/lib/money";
+import { loanStatus, outstanding, sortLoans, summarizeLoans, type LoanPayment, type LoanRow } from "@/lib/loans";
+import { formatMoney } from "@/lib/money";
 import { useAuthCurrency } from "@/lib/use-currency";
 
 type View = "open" | "paid";
@@ -21,6 +22,7 @@ export default function LoansPage() {
   const [view, setView] = useState<View>("open");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<LoanRow | null>(null);
+  const [paying, setPaying] = useState<LoanRow | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const today = todayString();
@@ -30,7 +32,8 @@ export default function LoansPage() {
   const borrowers = useMemo(() => [...new Set(loans.map((l) => l.borrower))].sort((a, b) => a.localeCompare(b)), [loans]);
 
   async function remove(l: LoanRow) {
-    if (!window.confirm(`Delete the loan to ${l.borrower}? This cannot be undone.`)) return;
+    const expenseNote = l.accountId ? ` Its "Loan" expense stays in ${l.accountName ?? "the wallet"}: delete it from Transactions if it was a mistake.` : "";
+    if (!window.confirm(`Delete the loan to ${l.borrower}?${expenseNote}`)) return;
     try {
       await api(`/api/loans/${l.id}`, { method: "DELETE" });
       notifyDataChanged({ title: "Loan deleted", detail: l.borrower });
@@ -123,6 +126,7 @@ export default function LoansPage() {
                     setFormOpen(true);
                   }}
                   onDelete={() => remove(l)}
+                  onPay={() => setPaying(l)}
                   onError={setActionError}
                 />
               ))}
@@ -131,6 +135,7 @@ export default function LoansPage() {
         </>
       )}
 
+      <LoanPaymentForm open={paying !== null} onClose={() => setPaying(null)} currency={currency} loan={paying} />
       <LoanForm open={formOpen} onClose={() => setFormOpen(false)} currency={currency} editing={editing} borrowers={borrowers} />
     </div>
   );
@@ -156,6 +161,7 @@ function LoanCard({
   currency,
   onEdit,
   onDelete,
+  onPay,
   onError,
 }: {
   loan: LoanRow;
@@ -163,40 +169,29 @@ function LoanCard({
   currency: string;
   onEdit: () => void;
   onDelete: () => void;
+  onPay: () => void;
   onError: (m: string | null) => void;
 }) {
-  const [payment, setPayment] = useState("");
   const [busy, setBusy] = useState(false);
   const status = loanStatus(loan, today);
   const left = outstanding(loan);
   const pct = loan.amount ? Math.min(100, Math.round((loan.repaidAmount / loan.amount) * 100)) : 0;
+  // Loans from before payments were tracked can have a repaid total with no entries behind it.
+  const earlier = loan.repaidAmount - loan.payments.reduce((sum, p) => sum + p.amount, 0);
 
-  async function repay(nextRepaid: number, title: string) {
+  async function undo(p: LoanPayment) {
+    const walletNote = p.accountName ? ` The income in ${p.accountName} is removed too.` : "";
+    if (!window.confirm(`Undo the payment of ${formatMoney(p.amount, currency)} from ${loan.borrower}?${walletNote}`)) return;
     setBusy(true);
     onError(null);
     try {
-      await api(`/api/loans/${loan.id}`, { method: "PATCH", body: { repaidAmount: nextRepaid } });
-      setPayment("");
-      notifyDataChanged({ title, detail: `${loan.borrower} · ${formatMoney(Math.max(0, loan.amount - nextRepaid), currency)} left` });
+      await api(`/api/loans/${loan.id}/payments/${p.id}`, { method: "DELETE" });
+      notifyDataChanged({ title: "Payment removed", detail: `${loan.borrower} · ${formatMoney(p.amount, currency)}` });
     } catch (err) {
       onError(errorMessage(err));
     } finally {
       setBusy(false);
     }
-  }
-
-  function addPayment() {
-    const major = Number(payment.replace(",", "."));
-    if (!Number.isFinite(major) || major <= 0) {
-      onError("Enter an amount greater than zero");
-      return;
-    }
-    const minor = toMinor(major, currency);
-    if (minor > left) {
-      onError(`That is more than the ${formatMoney(left, currency)} still owed`);
-      return;
-    }
-    void repay(loan.repaidAmount + minor, minor === left ? "Paid back in full" : "Payment recorded");
   }
 
   return (
@@ -235,6 +230,12 @@ function LoanCard({
           <dd className="text-right font-semibold">{loan.lentOn}</dd>
           <dt className="text-muted">Promised back by</dt>
           <dd className="text-right font-semibold">{loan.dueOn ?? "No date"}</dd>
+          {loan.accountName && (
+            <>
+              <dt className="text-muted">Lent from</dt>
+              <dd className="truncate text-right font-semibold">{loan.accountName}</dd>
+            </>
+          )}
         </dl>
 
         {loan.contact && (
@@ -245,18 +246,47 @@ function LoanCard({
         )}
         {loan.note && <p className="text-sm text-muted">{loan.note}</p>}
 
+        {(loan.payments.length > 0 || earlier > 0) && (
+          <details className="group rounded-2xl bg-surface-2 px-3.5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-bold">
+              Payments received
+              <span className="text-xs font-semibold text-muted">{loan.payments.length + (earlier > 0 ? 1 : 0)}</span>
+            </summary>
+            <ul className="grid gap-1 pb-2">
+              {loan.payments.map((p) => (
+                <li key={p.id} className="flex min-h-11 items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="num block font-semibold">{formatMoney(p.amount, currency)}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {p.paidOn}
+                      {p.accountName ? ` · into ${p.accountName}` : ""}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Undo the payment of ${formatMoney(p.amount, currency)} on ${p.paidOn}`}
+                    onClick={() => undo(p)}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-surface hover:text-spend disabled:opacity-50"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+              {earlier > 0 && (
+                <li className="flex min-h-11 items-center justify-between gap-2 text-sm">
+                  <span className="text-muted">Earlier payments</span>
+                  <span className="num font-semibold">{formatMoney(earlier, currency)}</span>
+                </li>
+              )}
+            </ul>
+          </details>
+        )}
+
         {left > 0 && (
-          <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-            <Field label="Payment received" htmlFor={`loan-pay-${loan.id}`}>
-              <Input id={`loan-pay-${loan.id}`} type="number" step="any" min="0" inputMode="decimal" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="0" />
-            </Field>
-            <Button className="self-end" disabled={busy || !payment} onClick={addPayment}>
-              Record
-            </Button>
-            <Button className="self-end" variant="secondary" disabled={busy} onClick={() => repay(loan.amount, "Paid back in full")}>
-              Paid in full
-            </Button>
-          </div>
+          <Button onClick={onPay}>
+            Record payment
+          </Button>
         )}
       </Card>
     </li>

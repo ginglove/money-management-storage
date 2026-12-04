@@ -57,7 +57,7 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
   let txId: string;
 
   it("registers, seeds defaults and returns a session cookie", async () => {
-    const res = await call("/api/auth/register", { body: { name: "Smoke", email, password, currency: "VND" } });
+    const res = await call("/api/auth/register", { body: { name: "Smoke", email, password, currency: "VND", acceptPrivacy: true } });
     expect(res.status).toBe(201);
     session = sessionFrom(res.headers);
     expect(res.data.user.email).toBe(email);
@@ -65,7 +65,7 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
   });
 
   it("rejects duplicate registration and wrong passwords", async () => {
-    expect((await call("/api/auth/register", { body: { name: "Smoke", email, password, currency: "VND" } })).status).toBe(409);
+    expect((await call("/api/auth/register", { body: { name: "Smoke", email, password, currency: "VND", acceptPrivacy: true } })).status).toBe(409);
     expect((await call("/api/auth/login", { body: { email, password: "wrong-password" } })).status).toBe(401);
   });
 
@@ -140,10 +140,14 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
     expect(created.status).toBe(201);
     const id = created.data.loan.id;
     expect(created.data.loan.repaidAmount).toBe(0);
-    // Repaying more than was lent is refused, a part payment is accepted.
-    expect((await call(`/api/loans/${id}`, { method: "PATCH", session, body: { repaidAmount: 2_000_000 } })).status).toBe(400);
-    const part = await call(`/api/loans/${id}`, { method: "PATCH", session, body: { repaidAmount: 400_000 } });
+    // The repaid total cannot be set directly: it only moves through payments.
+    expect((await call(`/api/loans/${id}`, { method: "PATCH", session, body: { repaidAmount: 400_000 } })).status).toBe(400);
+    // Repaying more than is owed is refused, a part payment is accepted.
+    expect((await call(`/api/loans/${id}/payments`, { session, body: { amount: 2_000_000, paidOn: TODAY } })).status).toBe(400);
+    const part = await call(`/api/loans/${id}/payments`, { session, body: { amount: 400_000, paidOn: TODAY } });
+    expect(part.status).toBe(201);
     expect(part.data.loan.repaidAmount).toBe(400_000);
+    expect(part.data.loan.payments).toHaveLength(1);
     // Shrinking the loan below what was already repaid is refused, using the stored row for the check.
     expect((await call(`/api/loans/${id}`, { method: "PATCH", session, body: { amount: 300_000 } })).status).toBe(400);
     // The due date can be cleared (open-ended loan).
@@ -151,6 +155,61 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
     expect(cleared.data.loan.dueOn).toBe(null);
     expect((await call<{ loans: any[] }>("/api/loans", { session })).data.loans).toHaveLength(1);
     expect((await call(`/api/loans/${id}`, { method: "DELETE", session })).status).toBe(200);
+  });
+
+  it("records a Loan expense in the wallet and keeps it in step", async () => {
+    const balance = async () => (await call<{ accounts: any[] }>("/api/accounts", { session })).data.accounts.find((a) => a.id === cashId).balance as number;
+    const before = await balance();
+    const loan = await call("/api/loans", { session, body: { borrower: "Lan", amount: 300_000, lentOn: TODAY, accountId: cashId } });
+    expect(loan.status).toBe(201);
+    expect(loan.data.loan.accountId).toBe(cashId);
+    expect(await balance()).toBe(before - 300_000);
+    const expense = (await call<{ transactions: any[] }>(`/api/transactions?month=${THIS_MONTH}&q=Loan%20to%20Lan`, { session })).data.transactions[0];
+    expect(expense.categoryName).toBe("Loan");
+    // Changing the amount changes the expense; taking it off the wallet returns the money.
+    await call(`/api/loans/${loan.data.loan.id}`, { method: "PATCH", session, body: { amount: 500_000 } });
+    expect(await balance()).toBe(before - 500_000);
+    await call(`/api/loans/${loan.data.loan.id}`, { method: "PATCH", session, body: { accountId: null } });
+    expect(await balance()).toBe(before);
+    // A wallet that is not yours is refused.
+    const bad = await call("/api/loans", { session, body: { borrower: "X", amount: 1000, lentOn: TODAY, accountId: "11111111-1111-4111-8111-111111111111" } });
+    expect(bad.status).toBe(400);
+    await call(`/api/loans/${loan.data.loan.id}`, { method: "DELETE", session });
+  });
+
+  it("records repayments as income and can undo them", async () => {
+    const balance = async () => (await call<{ accounts: any[] }>("/api/accounts", { session })).data.accounts.find((a) => a.id === cashId).balance as number;
+    const start = await balance();
+    const loan = await call("/api/loans", { session, body: { borrower: "Thu", amount: 800_000, lentOn: TODAY, accountId: cashId } });
+    const id = loan.data.loan.id;
+    expect(await balance()).toBe(start - 800_000);
+
+    const first = await call(`/api/loans/${id}/payments`, { session, body: { amount: 300_000, paidOn: TODAY, accountId: cashId } });
+    expect(first.status).toBe(201);
+    expect(await balance()).toBe(start - 500_000);
+    const income = (await call<{ transactions: any[] }>(`/api/transactions?month=${THIS_MONTH}&q=Repayment%20from%20Thu`, { session })).data.transactions[0];
+    expect(income.type).toBe("income");
+    expect(income.categoryName).toBe("Loan repayment");
+
+    // A payment not put in a wallet changes the loan but not any balance.
+    const second = await call(`/api/loans/${id}/payments`, { session, body: { amount: 200_000, paidOn: TODAY } });
+    expect(second.data.loan.repaidAmount).toBe(500_000);
+    expect(await balance()).toBe(start - 500_000);
+    // Not more than is still owed, and not before the loan was made.
+    expect((await call(`/api/loans/${id}/payments`, { session, body: { amount: 400_000, paidOn: TODAY } })).status).toBe(400);
+    expect((await call(`/api/loans/${id}/payments`, { session, body: { amount: 1000, paidOn: "2000-01-01" } })).status).toBe(400);
+
+    // Undoing the wallet payment takes its income away again.
+    const paymentId = first.data.loan.payments[0].id;
+    const undone = await call(`/api/loans/${id}/payments/${paymentId}`, { method: "DELETE", session });
+    expect(undone.data.loan.repaidAmount).toBe(200_000);
+    expect(await balance()).toBe(start - 800_000);
+
+    // Paying the rest settles the loan.
+    const rest = await call(`/api/loans/${id}/payments`, { session, body: { amount: 600_000, paidOn: TODAY, accountId: cashId } });
+    expect(rest.data.loan.repaidAmount).toBe(800_000);
+    expect(await balance()).toBe(start - 200_000);
+    await call(`/api/loans/${id}`, { method: "DELETE", session });
   });
 
   it("exports CSV with formula-injection protection", async () => {
@@ -164,7 +223,7 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
 
   it("isolates data between users", async () => {
     const other = await call("/api/auth/register", {
-      body: { name: "Other", email: `other-${Date.now()}@example.com`, password, currency: "USD" },
+      body: { name: "Other", email: `other-${Date.now()}@example.com`, password, currency: "USD", acceptPrivacy: true },
     });
     const otherSession = sessionFrom(other.headers);
     const list = await call<{ transactions: any[] }>(`/api/transactions?month=${THIS_MONTH}`, { session: otherSession });

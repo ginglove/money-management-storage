@@ -7,6 +7,7 @@ import {
   holdingInputSchema,
   holdingUpdateSchema,
   loanInputSchema,
+  loanPaymentInputSchema,
   loanProblem,
   loanUpdateSchema,
 } from "./validation";
@@ -79,7 +80,6 @@ describe("validation", () => {
     expect(ok.success).toBe(true);
     if (ok.success) {
       expect(ok.data.borrower).toBe("Minh");
-      expect(ok.data.repaidAmount).toBe(0);
       expect(ok.data.remindDaysBefore).toBe(3);
       expect(ok.data.contact).toBe("");
     }
@@ -92,7 +92,6 @@ describe("validation", () => {
     const base = { borrower: "Minh", amount: 1_000_000, lentOn: "2026-12-10" };
     expect(loanInputSchema.safeParse({ ...base, borrower: "  " }).success).toBe(false);
     expect(loanInputSchema.safeParse({ ...base, amount: 0 }).success).toBe(false);
-    expect(loanInputSchema.safeParse({ ...base, repaidAmount: 2_000_000 }).success).toBe(false);
     expect(loanInputSchema.safeParse({ ...base, dueOn: "2026-12-09" }).success).toBe(false);
     expect(loanInputSchema.safeParse({ ...base, dueOn: "2026-02-30" }).success).toBe(false);
     expect(loanInputSchema.safeParse({ ...base, remindDaysBefore: 31 }).success).toBe(false);
@@ -100,11 +99,30 @@ describe("validation", () => {
     expect(loanInputSchema.safeParse({ ...base, remindDaysBefore: 1.5 }).success).toBe(false);
   });
 
+  it("validates a repayment", () => {
+    expect(loanPaymentInputSchema.parse({ amount: 100, paidOn: "2026-12-04" }).accountId).toBe(null);
+    expect(loanPaymentInputSchema.safeParse({ amount: 100, paidOn: "2026-12-04", accountId: A }).success).toBe(true);
+    expect(loanPaymentInputSchema.safeParse({ amount: 0, paidOn: "2026-12-04" }).success).toBe(false);
+    expect(loanPaymentInputSchema.safeParse({ amount: -5, paidOn: "2026-12-04" }).success).toBe(false);
+    expect(loanPaymentInputSchema.safeParse({ amount: 1.5, paidOn: "2026-12-04" }).success).toBe(false);
+    expect(loanPaymentInputSchema.safeParse({ amount: 100, paidOn: "2026-02-30" }).success).toBe(false);
+    expect(loanPaymentInputSchema.safeParse({ amount: 100, paidOn: "2026-12-04", accountId: "x" }).success).toBe(false);
+  });
+
+  it("takes an optional wallet on a loan", () => {
+    const base = { borrower: "Minh", amount: 1000, lentOn: "2026-12-01" };
+    expect(loanInputSchema.safeParse(base).success && loanInputSchema.parse(base).accountId).toBe(null);
+    expect(loanInputSchema.safeParse({ ...base, accountId: A }).success).toBe(true);
+    expect(loanInputSchema.safeParse({ ...base, accountId: "1 OR 1=1" }).success).toBe(false);
+    expect(loanUpdateSchema.safeParse({ accountId: null }).success).toBe(true);
+  });
+
   it("checks loan rules across fields for updates, and allows clearing the due date", () => {
     expect(loanProblem({ amount: 100, repaidAmount: 150, lentOn: "2026-12-01", dueOn: null })?.path).toBe("repaidAmount");
     expect(loanProblem({ amount: 100, repaidAmount: 50, lentOn: "2026-12-05", dueOn: "2026-12-01" })?.path).toBe("dueOn");
     expect(loanProblem({ amount: 100, repaidAmount: 100, lentOn: "2026-12-01", dueOn: "2026-12-01" })).toBe(null);
     expect(loanUpdateSchema.safeParse({ dueOn: null }).success).toBe(true);
-    expect(loanUpdateSchema.safeParse({ repaidAmount: -5 }).success).toBe(false);
+    // The repaid total is not settable: it only moves through payments.
+    expect(loanUpdateSchema.parse({ repaidAmount: 5 })).toEqual({});
   });
 });
