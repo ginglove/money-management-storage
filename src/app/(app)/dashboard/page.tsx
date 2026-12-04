@@ -10,7 +10,9 @@ import { TransactionList, type TxRow } from "@/components/transaction-list";
 import { TransactionForm, type EditableTransaction } from "@/components/transaction-form";
 import { CategoryDonut, TrendChart } from "@/components/charts";
 import { CategoryIcon, getIcon } from "@/components/icons";
+import { LoansCard } from "@/components/loans-card";
 import { api } from "@/lib/client-api";
+import { useLoanRemindersContext } from "@/lib/use-loan-reminders";
 import { useLoader } from "@/lib/data-events";
 import { monthOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -25,6 +27,7 @@ export default function DashboardPage() {
   const [editing, setEditing] = useState<EditableTransaction | null>(null);
   const load = useCallback(() => api<DashboardData>(`/api/dashboard?month=${month}`), [month]);
   const { data, error, loading } = useLoader(load, [month]);
+  const hasLoanReminder = useLoanRemindersContext().summary.attention.length > 0;
 
   function openNew() {
     setEditing(null);
@@ -55,6 +58,9 @@ export default function DashboardPage() {
         </div>
         <MonthSwitcher month={month} onChange={setMonth} />
       </header>
+
+      {/* Reminders lead the page when a loan is overdue or due soon; otherwise loans sit quietly in the side column. */}
+      {hasLoanReminder && <LoansCard currency={data.currency} variant="reminder" />}
 
       {/* Hero: balance and month flow */}
       <section aria-labelledby="balance-heading" className="hero-glass rounded-[32px] p-6 sm:p-8">
@@ -212,6 +218,8 @@ export default function DashboardPage() {
               </ul>
             )}
           </Card>
+
+          {!hasLoanReminder && <LoansCard currency={cur} variant="summary" />}
 
           {data.goals.length > 0 && (
             <Card>

@@ -6,6 +6,9 @@ import {
   budgetInputSchema,
   holdingInputSchema,
   holdingUpdateSchema,
+  loanInputSchema,
+  loanProblem,
+  loanUpdateSchema,
 } from "./validation";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -69,5 +72,39 @@ describe("validation", () => {
   it("keeps saved amount within the goal target", () => {
     expect(goalInputSchema.safeParse({ name: "Trip", targetAmount: 1000, savedAmount: 1500, color: "#f5c25c" }).success).toBe(false);
     expect(goalInputSchema.safeParse({ name: "Trip", targetAmount: 1000, savedAmount: 500, color: "#f5c25c" }).success).toBe(true);
+  });
+
+  it("validates a loan and applies its defaults", () => {
+    const ok = loanInputSchema.safeParse({ borrower: "  Minh ", amount: 1_000_000, lentOn: "2026-12-01", dueOn: "2026-12-20" });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.borrower).toBe("Minh");
+      expect(ok.data.repaidAmount).toBe(0);
+      expect(ok.data.remindDaysBefore).toBe(3);
+      expect(ok.data.contact).toBe("");
+    }
+    // No due date means an open-ended loan.
+    const open = loanInputSchema.safeParse({ borrower: "Mai", amount: 1000, lentOn: "2026-12-01" });
+    expect(open.success && open.data.dueOn).toBe(null);
+  });
+
+  it("rejects loans that make no sense", () => {
+    const base = { borrower: "Minh", amount: 1_000_000, lentOn: "2026-12-10" };
+    expect(loanInputSchema.safeParse({ ...base, borrower: "  " }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, amount: 0 }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, repaidAmount: 2_000_000 }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, dueOn: "2026-12-09" }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, dueOn: "2026-02-30" }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, remindDaysBefore: 31 }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, remindDaysBefore: -1 }).success).toBe(false);
+    expect(loanInputSchema.safeParse({ ...base, remindDaysBefore: 1.5 }).success).toBe(false);
+  });
+
+  it("checks loan rules across fields for updates, and allows clearing the due date", () => {
+    expect(loanProblem({ amount: 100, repaidAmount: 150, lentOn: "2026-12-01", dueOn: null })?.path).toBe("repaidAmount");
+    expect(loanProblem({ amount: 100, repaidAmount: 50, lentOn: "2026-12-05", dueOn: "2026-12-01" })?.path).toBe("dueOn");
+    expect(loanProblem({ amount: 100, repaidAmount: 100, lentOn: "2026-12-01", dueOn: "2026-12-01" })).toBe(null);
+    expect(loanUpdateSchema.safeParse({ dueOn: null }).success).toBe(true);
+    expect(loanUpdateSchema.safeParse({ repaidAmount: -5 }).success).toBe(false);
   });
 });

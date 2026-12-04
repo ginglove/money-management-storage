@@ -22,6 +22,7 @@ reports with charts and CSV export. Light and dark themes, mobile-first layout.
 | Categories | Ten starter spending categories and five income categories, plus your own with icon and colour. |
 | Budgets | Monthly limit per spending category with live progress and over-budget warnings. |
 | Goals | Savings targets with optional date, add/withdraw progress, reached-state. |
+| Loans | Money you have lent to someone: amount, promised date, part payments, and a reminder that starts a few days before it is due (and keeps showing while overdue) on the Overview, a nav badge and a once-a-day toast. |
 | Overview | Total balance, income vs. spending this month, six-month cash-flow chart, spending donut, budgets, accounts, goals, recent activity. |
 | Reports | Any date range (presets included): totals, spending and income by category, account balances, CSV export. |
 | Settings | Display name and main currency (VND, USD, EUR, GBP, JPY, SGD, AUD, CAD). |
@@ -32,7 +33,7 @@ reports with charts and CSV export. Light and dark themes, mobile-first layout.
 src/
   app/
     (auth)/login, register        sign-in / sign-up pages
-    (app)/dashboard, transactions, accounts, budgets, goals,
+    (app)/dashboard, transactions, accounts, budgets, goals, loans,
           reports, categories, settings, more
     api/                          REST route handlers (JSON, zod-validated)
   components/                     UI primitives, app shell, forms, charts
@@ -63,6 +64,7 @@ and every query filters by the signed-in user.
 - `transactions` (type, amount > 0, account, optional `to_account` for transfers, optional category)
 - `budgets` (one per user × expense category, unique)
 - `goals` (target, saved, optional date)
+- `loans` (borrower, amount, repaid, lent and due dates, reminder lead time; a ledger that does not touch wallet balances)
 
 ## Run it locally
 

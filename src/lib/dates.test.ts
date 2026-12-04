@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidDateString, monthRange, shiftMonth } from "./dates";
+import { addDays, isValidDateString, monthRange, shiftMonth } from "./dates";
 
 describe("dates", () => {
   it("validates real calendar dates", () => {
@@ -19,5 +19,12 @@ describe("dates", () => {
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftMonth("2026-03", -11)).toBe("2025-04");
+  });
+
+  it("adds days across month and year boundaries", () => {
+    expect(addDays("2026-12-04", 7)).toBe("2026-12-11");
+    expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
   });
 });

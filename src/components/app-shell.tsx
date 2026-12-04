@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { ArrowLeftRight, ChartPie, EllipsisVertical, LayoutDashboard, LogOut, Moon, Plus, Sun, Target, Wallet, PiggyBank, Tags, Settings } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeftRight, ChartPie, EllipsisVertical, HandCoins, LayoutDashboard, LogOut, Moon, Plus, Sun, Target, Wallet, PiggyBank, Tags, Settings } from "lucide-react";
 import { api } from "@/lib/client-api";
+import { statusLabel } from "@/lib/loans";
+import { formatMoney } from "@/lib/money";
+import { showToast } from "@/lib/toast";
+import { LoanRemindersContext, useLoanReminders } from "@/lib/use-loan-reminders";
 import { CurrencyContext } from "@/lib/use-currency";
 import { ToastHost } from "./toast-host";
 import { TransactionForm } from "./transaction-form";
@@ -17,6 +21,7 @@ const PRIMARY_LINKS = [
   { href: "/accounts", label: "Accounts", icon: Wallet },
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
   { href: "/goals", label: "Goals", icon: Target },
+  { href: "/loans", label: "Loans", icon: HandCoins },
   { href: "/reports", label: "Reports", icon: ChartPie },
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -30,7 +35,7 @@ const MOBILE_TABS = [
 ];
 
 // Pages reached from the More tab on phones: More stays highlighted while you are on any of them.
-const MORE_PATHS = ["/accounts", "/goals", "/reports", "/categories", "/settings"];
+const MORE_PATHS = ["/accounts", "/goals", "/loans", "/reports", "/categories", "/settings"];
 
 function isActive(pathname: string, href: string) {
   if (href === "/more") {
@@ -61,6 +66,42 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
   const theme = useTheme();
+  const loans = useLoanReminders();
+  const dueCount = loans.summary.attention.length;
+
+  // Once a day per browser session, say out loud that a loan is due. The badge and the Overview card stay up all day.
+  // Only the first load of each day decides: a loan saved later must not replace its own "Loan saved" confirmation.
+  const announcedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loans.ready || announcedFor.current === loans.today) return;
+    announcedFor.current = loans.today;
+    if (dueCount === 0) return;
+    const key = `ledgerly:loan-reminder:${loans.today}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* storage unavailable: the reminder simply shows again on the next page load */
+    }
+    if (pathname.startsWith("/loans")) return;
+    const [first] = loans.summary.attention;
+    showToast({
+      tone: "reminder",
+      durationMs: 8000,
+      action: { label: "View", href: "/loans" },
+      ...(dueCount === 1
+        ? {
+            title: `${first.loan.borrower}: ${statusLabel(first.status).toLowerCase()}`,
+            detail: `${formatMoney(first.loan.amount - first.loan.repaidAmount, user.currency)} still owed to you`,
+          }
+        : {
+            title: `${dueCount} loans need your attention`,
+            detail: loans.summary.attention.map((a) => `${a.loan.borrower} ${statusLabel(a.status).toLowerCase()}`).join(", "),
+          }),
+    });
+    // Runs when the loans first arrive or the day changes; `pathname` only decides whether to stay quiet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loans.ready, loans.today]);
 
   async function signOut() {
     try {
@@ -73,6 +114,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 
   return (
     <CurrencyContext.Provider value={user.currency}>
+    <LoanRemindersContext.Provider value={loans}>
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
       {/* Desktop sidebar: a floating glass panel */}
       <aside className="glass sticky top-3 m-3 hidden h-[calc(100dvh-1.5rem)] flex-col gap-6 p-5 lg:flex">
@@ -89,6 +131,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
               >
                 <item.icon className="h-[18px] w-[18px]" />
                 {item.label}
+                {item.href === "/loans" && dueCount > 0 && <DueBadge count={dueCount} />}
               </Link>
             );
           })}
@@ -149,7 +192,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         <nav aria-label="Mobile" className="mirror-glass flex-1 rounded-full">
           <ul className="grid h-[66px] grid-cols-4 items-center p-1.5">
             {MOBILE_TABS.map((t) => (
-              <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} />
+              <TabLink key={t.href} tab={t} active={isActive(pathname, t.href)} dueCount={t.href === "/more" ? dueCount : 0} />
             ))}
           </ul>
         </nav>
@@ -169,6 +212,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
       <TransactionForm open={addOpen} onClose={() => setAddOpen(false)} currency={user.currency} />
       <ToastHost />
     </div>
+    </LoanRemindersContext.Provider>
     </CurrencyContext.Provider>
   );
 }
@@ -202,7 +246,17 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-function TabLink({ tab, active }: { tab: { href: string; label: string; icon: typeof Plus }; active: boolean }) {
+/** How many loans are overdue or due soon. A number, with the same meaning spelled out for screen readers. */
+function DueBadge({ count }: { count: number }) {
+  return (
+    <span className="ml-auto grid min-h-5 min-w-5 place-items-center rounded-full bg-spend px-1.5 text-[11px] font-extrabold text-white dark:text-[#2a0b07]">
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{count === 1 ? "1 loan needs attention" : `${count} loans need attention`}</span>
+    </span>
+  );
+}
+
+function TabLink({ tab, active, dueCount }: { tab: { href: string; label: string; icon: typeof Plus }; active: boolean; dueCount: number }) {
   return (
     <li className="h-full">
       <Link
@@ -210,8 +264,12 @@ function TabLink({ tab, active }: { tab: { href: string; label: string; icon: ty
         aria-current={active ? "page" : undefined}
         className="lens flex h-full min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-semibold text-muted aria-[current=page]:font-bold aria-[current=page]:text-[#1d4ed8] dark:aria-[current=page]:text-[#93b4ff]"
       >
-        <tab.icon className="h-5 w-5" />
+        <span className="relative">
+          <tab.icon className="h-5 w-5" />
+          {dueCount > 0 && <span className="absolute -top-0.5 -right-1 h-2.5 w-2.5 rounded-full bg-spend ring-2 ring-[var(--surface)]" aria-hidden="true" />}
+        </span>
         {tab.label}
+        {dueCount > 0 && <span className="sr-only">, {dueCount === 1 ? "1 loan needs attention" : `${dueCount} loans need attention`}</span>}
       </Link>
     </li>
   );

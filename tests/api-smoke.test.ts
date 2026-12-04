@@ -135,6 +135,24 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
     expect(ok.data.goal.savedAmount).toBe(500_000);
   });
 
+  it("tracks loans, part payments and reminders data", async () => {
+    const created = await call("/api/loans", { session, body: { borrower: "Minh", amount: 1_000_000, lentOn: TODAY, dueOn: TODAY, remindDaysBefore: 3 } });
+    expect(created.status).toBe(201);
+    const id = created.data.loan.id;
+    expect(created.data.loan.repaidAmount).toBe(0);
+    // Repaying more than was lent is refused, a part payment is accepted.
+    expect((await call(`/api/loans/${id}`, { method: "PATCH", session, body: { repaidAmount: 2_000_000 } })).status).toBe(400);
+    const part = await call(`/api/loans/${id}`, { method: "PATCH", session, body: { repaidAmount: 400_000 } });
+    expect(part.data.loan.repaidAmount).toBe(400_000);
+    // Shrinking the loan below what was already repaid is refused, using the stored row for the check.
+    expect((await call(`/api/loans/${id}`, { method: "PATCH", session, body: { amount: 300_000 } })).status).toBe(400);
+    // The due date can be cleared (open-ended loan).
+    const cleared = await call(`/api/loans/${id}`, { method: "PATCH", session, body: { dueOn: null } });
+    expect(cleared.data.loan.dueOn).toBe(null);
+    expect((await call<{ loans: any[] }>("/api/loans", { session })).data.loans).toHaveLength(1);
+    expect((await call(`/api/loans/${id}`, { method: "DELETE", session })).status).toBe(200);
+  });
+
   it("exports CSV with formula-injection protection", async () => {
     await call("/api/transactions", { session, body: { type: "expense", amount: 1000, note: "=HYPERLINK(\"x\")", occurredOn: TODAY, accountId: cashId, categoryId: foodId } });
     const res = await fetch(`${BASE}/api/reports/export?from=${THIS_MONTH}-01&to=${THIS_MONTH}-31`, { headers: { Cookie: session.cookie } });
@@ -154,6 +172,10 @@ describe.skipIf(!BASE)("API smoke test (real database)", () => {
     // Another user's account id must not be usable.
     const hijack = await call("/api/transactions", { session: otherSession, body: { type: "expense", amount: 1, note: "", occurredOn: TODAY, accountId: cashId } });
     expect(hijack.status).toBe(400);
+    // Loans are private too: another user sees none and cannot touch mine.
+    const theirLoan = await call("/api/loans", { session, body: { borrower: "Private", amount: 1000, lentOn: TODAY } });
+    expect((await call<{ loans: any[] }>("/api/loans", { session: otherSession })).data.loans).toHaveLength(0);
+    expect((await call(`/api/loans/${theirLoan.data.loan.id}`, { method: "DELETE", session: otherSession })).status).toBe(404);
     const mine = await call(`/api/accounts/${cashId}`, { method: "PATCH", session: otherSession, body: { name: "Stolen" } });
     expect(mine.status).toBe(404);
   });
