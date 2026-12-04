@@ -5,7 +5,7 @@ import { ArrowUpDown, Check, ChevronDown, Trash2, X } from "lucide-react";
 import { api, errorMessage } from "@/lib/client-api";
 import { notifyDataChanged } from "@/lib/data-events";
 import { currencyDecimals, formatMoney, fromMinor, toMinor } from "@/lib/money";
-import { todayString } from "@/lib/dates";
+import { addDays, todayString } from "@/lib/dates";
 import { applyKey, formatTyped, parseTyped, type KeypadKey } from "@/lib/keypad";
 import { BankBadge } from "./bank-badge";
 import { DatePicker, formatDay } from "./date-picker";
@@ -13,6 +13,8 @@ import { getIcon } from "./icons";
 import { OptionSheet, type SheetOption } from "./option-sheet";
 
 type TxType = "income" | "expense" | "transfer";
+/** What the sheet is recording: a transaction, or money lent to someone (saved as a loan with its wallet expense). */
+type Mode = TxType | "lend";
 
 export type AccountOption = { id: string; name: string; archived: boolean; type?: string; color?: string; icon?: string; balance?: number };
 export type CategoryOption = { id: string; name: string; kind: "income" | "expense"; color: string; icon: string; uses?: number };
@@ -28,11 +30,20 @@ export type EditableTransaction = {
   categoryId: string | null;
 };
 
-const TYPE_META: Record<TxType, { label: string; text: string }> = {
+const TYPE_META: Record<Mode, { label: string; text: string }> = {
   expense: { label: "Expense", text: "text-spend" },
   income: { label: "Income", text: "text-income" },
   transfer: { label: "Transfer", text: "text-transfer" },
+  lend: { label: "Lend", text: "text-brand" },
 };
+
+const DUE_CHOICES = [
+  { label: "1 week", days: 7 },
+  { label: "2 weeks", days: 14 },
+  { label: "1 month", days: 30 },
+];
+
+const CHIP = "glass-key min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold text-ink aria-checked:font-extrabold aria-checked:ring-2 aria-checked:ring-brand";
 
 const KEYS: (KeypadKey | "")[][] = [
   ["1", "2", "3"],
@@ -58,13 +69,17 @@ export function TransactionForm({
 }) {
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [type, setType] = useState<TxType>(defaultType);
+  const [type, setType] = useState<Mode>(defaultType);
   const [digits, setDigits] = useState("");
   const [accountId, setAccountId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [occurredOn, setOccurredOn] = useState(todayString());
   const [note, setNote] = useState("");
+  // Lend only: who borrowed it, when they promised to pay back, and names used before (offered as suggestions).
+  const [borrower, setBorrower] = useState("");
+  const [dueOn, setDueOn] = useState("");
+  const [knownBorrowers, setKnownBorrowers] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -77,6 +92,11 @@ export function TransactionForm({
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setBorrower("");
+    setDueOn("");
+    api<{ loans: { borrower: string }[] }>("/api/loans")
+      .then((r) => setKnownBorrowers([...new Set(r.loans.map((l) => l.borrower))].sort((a, b) => a.localeCompare(b))))
+      .catch(() => setKnownBorrowers([]));
     api<{ accounts: AccountOption[]; categories: CategoryOption[] }>("/api/lookups")
       .then((lookup) => {
         const active = lookup.accounts.filter((a) => !a.archived);
@@ -127,7 +147,7 @@ export function TransactionForm({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, decimals, digits, type, accountId, toAccountId, categoryId, occurredOn, note]);
+  }, [open, decimals, digits, type, accountId, toAccountId, categoryId, occurredOn, note, borrower, dueOn]);
 
   function press(key: KeypadKey | "") {
     if (!key) return;
@@ -165,6 +185,27 @@ export function TransactionForm({
     }
     if (type === "transfer" && (!toAccountId || toAccountId === accountId)) {
       setError("Choose a different wallet to move money into");
+      return;
+    }
+    if (type === "lend") {
+      if (!borrower.trim()) {
+        setError("Enter who borrowed the money");
+        return;
+      }
+      setSaving(true);
+      try {
+        await api("/api/loans", { method: "POST", body: { borrower: borrower.trim(), amount: toMinor(amount, currency), lentOn: occurredOn, dueOn: dueOn || null, note: note.trim(), accountId } });
+        const wallet = accounts.find((a) => a.id === accountId)?.name;
+        notifyDataChanged({
+          title: "Loan saved",
+          detail: [formatMoney(toMinor(amount, currency), currency), borrower.trim(), wallet && `from ${wallet}`, dueOn && `due ${dueOn}`].filter(Boolean).join(" · "),
+        });
+        onClose();
+      } catch (err) {
+        setError(errorMessage(err));
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     const fields =
@@ -236,8 +277,9 @@ export function TransactionForm({
           <button onClick={onClose} aria-label="Close" className="glass-key grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
             <X className="h-5 w-5" />
           </button>
-          <div role="radiogroup" aria-label="Transaction type" className="glass-field grid flex-1 grid-cols-3 gap-1 rounded-full p-1">
-            {(Object.keys(TYPE_META) as TxType[]).map((t) => (
+          <div role="radiogroup" aria-label="Transaction type" className={`glass-field grid flex-1 gap-1 rounded-full p-1 ${editing ? "grid-cols-3" : "grid-cols-4"}`}>
+            {/* Lend creates a new loan, so an existing transaction cannot be switched to it. */}
+            {(Object.keys(TYPE_META) as Mode[]).filter((t) => !editing || t !== "lend").map((t) => (
               <button
                 key={t}
                 type="button"
@@ -249,7 +291,7 @@ export function TransactionForm({
                   setCategoryId(null);
                   if (t === "transfer" && (!toAccountId || toAccountId === accountId)) setToAccountId(otherAccount(accountId));
                 }}
-                className={`lens min-h-11 rounded-full text-sm transition disabled:opacity-60 ${
+                className={`lens min-h-11 rounded-full text-[13px] transition disabled:opacity-60 sm:text-sm ${
                   type === t ? `font-extrabold ${TYPE_META[t].text}` : "font-bold text-muted hover:text-ink"
                 }`}
               >
@@ -261,9 +303,7 @@ export function TransactionForm({
             <button onClick={remove} disabled={saving} aria-label="Delete transaction" className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-spend">
               <Trash2 className="h-5 w-5" />
             </button>
-          ) : (
-            <span className="h-11 w-11 shrink-0" aria-hidden="true" />
-          )}
+          ) : null}
         </div>
 
         {/* Amount */}
@@ -278,8 +318,8 @@ export function TransactionForm({
         <div className="shrink-0 px-4 pb-2">
           <div className="glass-field relative divide-y divide-line/60 rounded-[22px]">
             <WalletRow
-              label={type === "transfer" ? "From" : "Wallet"}
-              ariaLabel={type === "transfer" ? "From account" : "Wallet"}
+              label={type === "transfer" ? "From" : type === "lend" ? "Take it from" : "Wallet"}
+              ariaLabel={type === "transfer" ? "From account" : type === "lend" ? "Wallet the loan comes from" : "Wallet"}
               account={accounts.find((a) => a.id === accountId)}
               value={accountId}
               options={accounts}
@@ -313,7 +353,49 @@ export function TransactionForm({
         </div>
 
         {/* Categories */}
-        {type !== "transfer" ? (
+        {type === "lend" ? (
+          <div className="min-h-[7.5rem] flex-1 overflow-y-auto px-4 pt-2 short:min-h-[6.5rem]">
+            <label className="sr-only" htmlFor="lend-borrower">
+              Who borrowed it
+            </label>
+            <input
+              id="lend-borrower"
+              value={borrower}
+              maxLength={60}
+              onChange={(e) => setBorrower(e.target.value)}
+              list="lend-borrowers"
+              autoComplete="off"
+              placeholder="Who borrowed it?"
+              className="glass-field min-h-11 w-full rounded-2xl px-4 text-base text-ink placeholder:text-muted focus:outline-none focus:ring-3 focus:ring-brand/30 sm:text-[15px]"
+            />
+            <datalist id="lend-borrowers">
+              {knownBorrowers.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
+            <p className="mt-2 mb-1 text-[11px] font-semibold text-muted">Promised back by</p>
+            <div role="radiogroup" aria-label="Promised back by" className="-mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              <button type="button" role="radio" aria-checked={dueOn === ""} onClick={() => setDueOn("")} className={CHIP}>
+                No date
+              </button>
+              {DUE_CHOICES.map((c) => {
+                const date = addDays(todayString(), c.days);
+                return (
+                  <button key={c.days} type="button" role="radio" aria-checked={dueOn === date} onClick={() => setDueOn(date)} className={CHIP}>
+                    In {c.label}
+                  </button>
+                );
+              })}
+              <DatePicker
+                label="Promised back by"
+                value={dueOn || addDays(todayString(), 7)}
+                onChange={setDueOn}
+                display={dueOn && !DUE_CHOICES.some((c) => addDays(todayString(), c.days) === dueOn) ? formatDay(dueOn) : "Other date"}
+                className={`${CHIP.replace("aria-checked:ring-2 ", "")}`}
+              />
+            </div>
+          </div>
+        ) : type !== "transfer" ? (
           // min-h keeps the selected tile's frame from being clipped when a short screen squeezes the sheet.
           <div className={`min-h-[7.5rem] flex-1 overflow-y-auto px-4 short:min-h-[6.5rem]`}>
             <p className="sr-only">Category</p>
@@ -369,7 +451,7 @@ export function TransactionForm({
 
         {/* Date and note on one row, so the date stays on screen on a phone */}
         <div className="flex shrink-0 items-center gap-2 px-4 pt-2">
-          <DatePicker label="Date" value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-key min-h-11 shrink-0 px-3 text-sm font-semibold text-ink" />
+          <DatePicker label={type === "lend" ? "Lent on" : "Date"} value={occurredOn} onChange={setOccurredOn} display={dateLabel} className="glass-key min-h-11 shrink-0 px-3 text-sm font-semibold text-ink" />
           <label className="sr-only" htmlFor="tx-note">
             Note
           </label>
@@ -432,7 +514,7 @@ export function TransactionForm({
             disabled={saving || accounts.length === 0}
             className={`save-btn flex min-h-14 short:min-h-12 w-full items-center justify-center gap-2 text-base font-semibold transition`}
           >
-            {saving ? "Saving..." : editing ? "Save changes" : `Save ${meta.label.toLowerCase()}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}
+            {saving ? "Saving..." : editing ? "Save changes" : `${type === "lend" ? "Save loan" : `Save ${meta.label.toLowerCase()}`}${amount ? ` · ${formatTyped(digits, locale)} ${currency}` : ""}`}
           </button>
           {accounts.length === 0 && <p className="mt-2 text-center text-xs text-muted">Create a wallet first to record money.</p>}
         </div>
