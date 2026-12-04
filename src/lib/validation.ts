@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DATE_REGEX, MONTH_REGEX, isValidDateString } from "./dates";
+import { DEFAULT_REMIND_DAYS, MAX_REMIND_DAYS } from "./loans";
 import { SUPPORTED_CURRENCIES } from "./money";
 
 const MAX_MINOR = 1_000_000_000_000_000; // 1e15, safely below Number.MAX_SAFE_INTEGER
@@ -129,6 +130,53 @@ export const goalUpdateSchema = z.object({
   savedAmount: minorAmount.min(0).optional(),
   targetDate: dateString.nullable().optional(),
   color: hexColor.optional(),
+});
+
+const loanFields = {
+  borrower: z.string().trim().min(1, "Enter who borrowed the money").max(60, "Name is too long"),
+  contact: z.string().trim().max(60, "Contact is too long"),
+  amount: positiveMinor,
+  repaidAmount: minorAmount.min(0, "Repaid amount cannot be negative"),
+  lentOn: dateString,
+  dueOn: dateString.nullable(),
+  remindDaysBefore: z
+    .number({ message: "Reminder days must be a number" })
+    .int("Reminder days must be a whole number")
+    .min(0, "Reminder days cannot be negative")
+    .max(MAX_REMIND_DAYS, `Remind at most ${MAX_REMIND_DAYS} days ahead`),
+  note,
+};
+
+/** Rules that span fields: checked on create, and again on update against the stored row. */
+export function loanProblem(v: { amount: number; repaidAmount: number; lentOn: string; dueOn: string | null }): { path: string; message: string } | null {
+  if (v.repaidAmount > v.amount) return { path: "repaidAmount", message: "Repaid amount cannot exceed the loan" };
+  if (v.dueOn && v.dueOn < v.lentOn) return { path: "dueOn", message: "The due date cannot be before the day you lent it" };
+  return null;
+}
+
+export const loanInputSchema = z
+  .object({
+    ...loanFields,
+    contact: loanFields.contact.default(""),
+    repaidAmount: loanFields.repaidAmount.default(0),
+    dueOn: loanFields.dueOn.optional().transform((v) => v ?? null),
+    remindDaysBefore: loanFields.remindDaysBefore.default(DEFAULT_REMIND_DAYS),
+    note: loanFields.note.default(""),
+  })
+  .superRefine((v, ctx) => {
+    const problem = loanProblem(v);
+    if (problem) ctx.addIssue({ code: "custom", message: problem.message, path: [problem.path] });
+  });
+
+export const loanUpdateSchema = z.object({
+  borrower: loanFields.borrower.optional(),
+  contact: loanFields.contact.optional(),
+  amount: loanFields.amount.optional(),
+  repaidAmount: loanFields.repaidAmount.optional(),
+  lentOn: loanFields.lentOn.optional(),
+  dueOn: loanFields.dueOn.optional(),
+  remindDaysBefore: loanFields.remindDaysBefore.optional(),
+  note: loanFields.note.optional(),
 });
 
 /** A listed Vietnamese equity ticker: 3–4 letters. Anything else never leaves the server. */

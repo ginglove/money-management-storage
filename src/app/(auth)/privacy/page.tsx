@@ -24,6 +24,12 @@ export default function PrivacyPage() {
             categories, budgets, savings goals, and any stock holdings you enter (ticker symbol, number of shares and
             average cost).
           </p>
+          <p>
+            If you note a loan you made to someone, we store what you enter about it: the borrower&apos;s name, an
+            optional phone number or messenger name, the amount, the dates and a note. That is information about another
+            person, so enter only what you need to remember the loan. It is used only to show your own loans and reminders
+            to you. Nothing is sent to the borrower.
+          </p>
         </section>
 
         <section className="grid gap-2">

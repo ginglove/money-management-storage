@@ -3,6 +3,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -184,6 +185,35 @@ export const goals = pgTable(
   (t) => [index("goals_user_idx").on(t.userId)],
 );
 
+/**
+ * Money the user has lent to someone. A plain ledger: it does not move wallet balances. The
+ * outstanding amount is `amount - repaidAmount`; the loan is settled when that reaches zero.
+ */
+export const loans = pgTable(
+  "loans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Who borrowed it, as the user knows them. Free text: there is no contacts table.
+    borrower: text("borrower").notNull(),
+    // Optional phone number or messenger handle, so the user can chase it up.
+    contact: text("contact").notNull().default(""),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    repaidAmount: bigint("repaid_amount", { mode: "number" }).notNull().default(0),
+    lentOn: date("lent_on", { mode: "string" }).notNull(),
+    // When the borrower promised to pay it back. Null for an open-ended loan (no reminders).
+    dueOn: date("due_on", { mode: "string" }),
+    // How many days before the due date the reminder starts.
+    remindDaysBefore: integer("remind_days_before").notNull().default(3),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("loans_user_due_idx").on(t.userId, t.dueOn)],
+);
+
 export const schema = {
   users,
   sessions,
@@ -194,4 +224,5 @@ export const schema = {
   transactions,
   budgets,
   goals,
+  loans,
 };

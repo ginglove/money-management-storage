@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChartPie, ChevronRight, LogOut, Settings, Tags, Target, Wallet } from "lucide-react";
+import { ChartPie, ChevronRight, HandCoins, LogOut, Settings, Tags, Target, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { api } from "@/lib/client-api";
+import { useLoanRemindersContext } from "@/lib/use-loan-reminders";
 
 const LINKS = [
   { href: "/accounts", label: "Accounts", icon: Wallet, hint: "Wallets, banks and cards" },
   { href: "/goals", label: "Goals", icon: Target, hint: "Savings targets" },
+  { href: "/loans", label: "Loans", icon: HandCoins, hint: "Money you have lent" },
   { href: "/reports", label: "Reports", icon: ChartPie, hint: "Breakdowns and CSV export" },
   { href: "/categories", label: "Categories", icon: Tags, hint: "Spending and income types" },
   { href: "/settings", label: "Settings", icon: Settings, hint: "Profile and currency" },
@@ -16,6 +18,7 @@ const LINKS = [
 
 export default function MorePage() {
   const router = useRouter();
+  const dueCount = useLoanRemindersContext().summary.attention.length;
 
   async function signOut() {
     try {
@@ -38,6 +41,9 @@ export default function MorePage() {
                 <span className="block font-semibold">{l.label}</span>
                 <span className="block text-xs text-muted">{l.hint}</span>
               </span>
+              {l.href === "/loans" && dueCount > 0 && (
+                <span className="rounded-full bg-danger-bg px-2.5 py-1 text-xs font-bold text-spend">{dueCount === 1 ? "1 due" : `${dueCount} due`}</span>
+              )}
               <ChevronRight className="h-4 w-4 text-muted" />
             </Link>
           </li>

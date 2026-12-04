@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
-import { accounts, budgets, categories, goals, stockPrices, transactions, users } from "@/db/schema";
+import { accounts, budgets, categories, goals, loans, stockPrices, transactions, users } from "@/db/schema";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/lib/defaults";
-import { monthOf, monthRange, shiftMonth, todayString } from "@/lib/dates";
+import { addDays, monthOf, monthRange, shiftMonth, todayString } from "@/lib/dates";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
 import type { schema as S } from "@/db/schema";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "./database";
@@ -173,6 +173,15 @@ export async function seedDemoData(db: Db): Promise<void> {
     { userId, categoryId: cat("Entertainment"), amount: 1_000_000 },
     { userId, categoryId: cat("Transport"), amount: 1_500_000 },
     { userId, categoryId: cat("Travel"), amount: 4_000_000 },
+  ]);
+
+  // Loans in every state a reminder cares about, dated relative to today so the demo always shows them.
+  await db.insert(loans).values([
+    { userId, borrower: "Minh Tran", contact: "0901 234 567", amount: 5_000_000, repaidAmount: 2_000_000, lentOn: addDays(today, -40), dueOn: addDays(today, -3), remindDaysBefore: 3, note: "Rent deposit, said he would pay after payday" },
+    { userId, borrower: "Linh Pham", contact: "Zalo: Linh P", amount: 1_500_000, repaidAmount: 0, lentOn: addDays(today, -14), dueOn: addDays(today, 2), remindDaysBefore: 3, note: "Concert tickets" },
+    { userId, borrower: "Hung Le", contact: "", amount: 3_000_000, repaidAmount: 0, lentOn: addDays(today, -5), dueOn: addDays(today, 25), remindDaysBefore: 7, note: "" },
+    { userId, borrower: "Mai Vo", contact: "", amount: 800_000, repaidAmount: 0, lentOn: addDays(today, -60), dueOn: null, remindDaysBefore: 3, note: "Whenever she can" },
+    { userId, borrower: "Tuan Do", contact: "", amount: 2_000_000, repaidAmount: 2_000_000, lentOn: addDays(today, -90), dueOn: addDays(today, -30), remindDaysBefore: 3, note: "Paid back in full" },
   ]);
 
   await db.insert(goals).values([
