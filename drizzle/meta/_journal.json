@@ -36,6 +36,20 @@
       "when": 1796359097939,
       "tag": "0004_loans",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796359981914,
+      "tag": "0005_loan_wallet",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796360367839,
+      "tag": "0006_loan_payments",
+      "breakpoints": true
     }
   ]
 }

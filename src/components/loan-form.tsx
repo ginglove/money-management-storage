@@ -7,7 +7,9 @@ import { addDays, todayString } from "@/lib/dates";
 import { DEFAULT_REMIND_DAYS, type LoanRow } from "@/lib/loans";
 import { formatMoney, fromMinor, toMinor } from "@/lib/money";
 import { DatePicker } from "./date-picker";
-import { Alert, Button, Field, Input, Modal, Textarea } from "./ui";
+import { Alert, Button, Field, Input, Modal, Select, Textarea } from "./ui";
+
+type WalletOption = { id: string; name: string; type: string; archived: boolean; balance: number };
 
 const REMIND_CHOICES = [
   { days: 0, label: "On the day" },
@@ -47,6 +49,9 @@ export function LoanForm({
   const [dueOn, setDueOn] = useState("");
   const [remindDays, setRemindDays] = useState(DEFAULT_REMIND_DAYS);
   const [note, setNote] = useState("");
+  // null until the user chooses: the wallet then defaults to the richest one (new loan) or the loan's own wallet (edit).
+  const [pickedWallet, setPickedWallet] = useState<string | null>(null);
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -60,7 +65,24 @@ export function LoanForm({
     setDueOn(editing?.dueOn ?? "");
     setRemindDays(editing?.remindDaysBefore ?? DEFAULT_REMIND_DAYS);
     setNote(editing?.note ?? "");
+    setPickedWallet(null);
+    api<{ accounts: WalletOption[] }>("/api/lookups")
+      // Stock wallets are valued from their holdings, so a loan cannot come out of one.
+      .then((lookup) => setWallets(lookup.accounts.filter((a) => !a.archived && a.type !== "stock")))
+      .catch((err: unknown) => setError(errorMessage(err)));
   }, [open, editing, currency]);
+
+  // Lookups arrive richest first, so the default is the wallet most likely to hold the money.
+  const walletId = pickedWallet ?? (editing ? (editing.accountId ?? "") : (wallets[0]?.id ?? ""));
+  const wallet = wallets.find((w) => w.id === walletId);
+
+  const walletHint = !walletId
+    ? editing?.accountId
+      ? "The Loan expense is removed and the money goes back to the wallet."
+      : "No expense is recorded. Pick a wallet to lower its balance."
+    : editing?.accountId === walletId
+      ? "The Loan expense in this wallet follows any change you make here."
+      : `Records a "Loan" expense of ${amount && Number(amount) > 0 ? formatMoney(toMinor(Number(amount.replace(",", ".")) || 0, currency), currency) : "this amount"} in ${wallet?.name ?? "this wallet"}, so its balance goes down.`;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,6 +99,7 @@ export function LoanForm({
     setSaving(true);
     try {
       const body = {
+        ...(editing ? (walletId !== (editing.accountId ?? "") ? { accountId: walletId || null } : {}) : { accountId: walletId || null }),
         borrower: borrower.trim(),
         contact: contact.trim(),
         amount: minor,
@@ -92,7 +115,7 @@ export function LoanForm({
       }
       notifyDataChanged({
         title: editing ? "Loan updated" : "Loan saved",
-        detail: `${formatMoney(minor, currency)} · ${body.borrower}${body.dueOn ? ` · due ${body.dueOn}` : ""}`,
+        detail: `${formatMoney(minor, currency)} · ${body.borrower}${wallet && walletId ? ` · from ${wallet.name}` : ""}${body.dueOn ? ` · due ${body.dueOn}` : ""}`,
       });
       onClose();
     } catch (err) {
@@ -135,6 +158,17 @@ export function LoanForm({
             <DatePicker id="loan-lent" label="Lent on" value={lentOn} onChange={setLentOn} className="glass-field w-full justify-start rounded-2xl text-[15px]" />
           </Field>
         </div>
+
+        <Field label="Take it from" htmlFor="loan-wallet" hint={walletHint}>
+          <Select id="loan-wallet" value={walletId} onChange={(e) => setPickedWallet(e.target.value)}>
+            <option value="">Not from a wallet</option>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} · {formatMoney(w.balance, currency)}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
         <fieldset className="grid gap-2">
           <legend className="text-sm font-medium">Promised back by</legend>

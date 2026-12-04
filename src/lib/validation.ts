@@ -136,7 +136,6 @@ const loanFields = {
   borrower: z.string().trim().min(1, "Enter who borrowed the money").max(60, "Name is too long"),
   contact: z.string().trim().max(60, "Contact is too long"),
   amount: positiveMinor,
-  repaidAmount: minorAmount.min(0, "Repaid amount cannot be negative"),
   lentOn: dateString,
   dueOn: dateString.nullable(),
   remindDaysBefore: z
@@ -145,11 +144,12 @@ const loanFields = {
     .min(0, "Reminder days cannot be negative")
     .max(MAX_REMIND_DAYS, `Remind at most ${MAX_REMIND_DAYS} days ahead`),
   note,
+  accountId: uuid.nullable(),
 };
 
 /** Rules that span fields: checked on create, and again on update against the stored row. */
 export function loanProblem(v: { amount: number; repaidAmount: number; lentOn: string; dueOn: string | null }): { path: string; message: string } | null {
-  if (v.repaidAmount > v.amount) return { path: "repaidAmount", message: "Repaid amount cannot exceed the loan" };
+  if (v.repaidAmount > v.amount) return { path: "repaidAmount", message: "The loan cannot be smaller than what has already been paid back" };
   if (v.dueOn && v.dueOn < v.lentOn) return { path: "dueOn", message: "The due date cannot be before the day you lent it" };
   return null;
 }
@@ -158,13 +158,14 @@ export const loanInputSchema = z
   .object({
     ...loanFields,
     contact: loanFields.contact.default(""),
-    repaidAmount: loanFields.repaidAmount.default(0),
     dueOn: loanFields.dueOn.optional().transform((v) => v ?? null),
     remindDaysBefore: loanFields.remindDaysBefore.default(DEFAULT_REMIND_DAYS),
     note: loanFields.note.default(""),
+    // The wallet the money comes out of; a "Loan" expense is recorded in it. Null: not from a wallet.
+    accountId: loanFields.accountId.optional().transform((v) => v ?? null),
   })
   .superRefine((v, ctx) => {
-    const problem = loanProblem(v);
+    const problem = loanProblem({ ...v, repaidAmount: 0 });
     if (problem) ctx.addIssue({ code: "custom", message: problem.message, path: [problem.path] });
   });
 
@@ -172,11 +173,18 @@ export const loanUpdateSchema = z.object({
   borrower: loanFields.borrower.optional(),
   contact: loanFields.contact.optional(),
   amount: loanFields.amount.optional(),
-  repaidAmount: loanFields.repaidAmount.optional(),
   lentOn: loanFields.lentOn.optional(),
   dueOn: loanFields.dueOn.optional(),
   remindDaysBefore: loanFields.remindDaysBefore.optional(),
   note: loanFields.note.optional(),
+  accountId: loanFields.accountId.optional(),
+});
+
+/** A repayment received. `accountId` is the wallet it was paid into; null when it is not recorded in a wallet. */
+export const loanPaymentInputSchema = z.object({
+  amount: positiveMinor,
+  paidOn: dateString,
+  accountId: uuid.nullable().optional().transform((v) => v ?? null),
 });
 
 /** A listed Vietnamese equity ticker: 3–4 letters. Anything else never leaves the server. */

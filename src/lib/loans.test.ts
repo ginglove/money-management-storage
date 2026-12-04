@@ -14,6 +14,9 @@ function loan(over: Partial<LoanRow> = {}): LoanRow {
     dueOn: "2026-12-20",
     remindDaysBefore: 3,
     note: "",
+    accountId: null,
+    accountName: null,
+    payments: [],
     ...over,
   };
 }

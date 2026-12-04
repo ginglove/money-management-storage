@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { accounts, budgets, categories, goals, loans, stockPrices, transactions, users } from "@/db/schema";
+import { accounts, budgets, categories, goals, loanPayments, loans, stockPrices, transactions, users } from "@/db/schema";
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from "@/lib/defaults";
 import { addDays, monthOf, monthRange, shiftMonth, todayString } from "@/lib/dates";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
@@ -176,13 +176,31 @@ export async function seedDemoData(db: Db): Promise<void> {
   ]);
 
   // Loans in every state a reminder cares about, dated relative to today so the demo always shows them.
-  await db.insert(loans).values([
+  // One loan was taken from a wallet, so it has its "Loan" expense, as the app records it.
+  const [linhExpense] = await db
+    .insert(transactions)
+    .values({ userId, type: "expense", accountId: acc.bank, categoryId: cat("Loan"), amount: 1_500_000, note: "Loan to Linh Pham", occurredOn: addDays(today, -14) })
+    .returning({ id: transactions.id });
+
+  const seededLoans = await db
+    .insert(loans)
+    .values([
     { userId, borrower: "Minh Tran", contact: "0901 234 567", amount: 5_000_000, repaidAmount: 2_000_000, lentOn: addDays(today, -40), dueOn: addDays(today, -3), remindDaysBefore: 3, note: "Rent deposit, said he would pay after payday" },
-    { userId, borrower: "Linh Pham", contact: "Zalo: Linh P", amount: 1_500_000, repaidAmount: 0, lentOn: addDays(today, -14), dueOn: addDays(today, 2), remindDaysBefore: 3, note: "Concert tickets" },
+    { userId, borrower: "Linh Pham", contact: "Zalo: Linh P", amount: 1_500_000, repaidAmount: 0, lentOn: addDays(today, -14), dueOn: addDays(today, 2), remindDaysBefore: 3, note: "Concert tickets", accountId: acc.bank, transactionId: linhExpense.id },
     { userId, borrower: "Hung Le", contact: "", amount: 3_000_000, repaidAmount: 0, lentOn: addDays(today, -5), dueOn: addDays(today, 25), remindDaysBefore: 7, note: "" },
     { userId, borrower: "Mai Vo", contact: "", amount: 800_000, repaidAmount: 0, lentOn: addDays(today, -60), dueOn: null, remindDaysBefore: 3, note: "Whenever she can" },
     { userId, borrower: "Tuan Do", contact: "", amount: 2_000_000, repaidAmount: 2_000_000, lentOn: addDays(today, -90), dueOn: addDays(today, -30), remindDaysBefore: 3, note: "Paid back in full" },
+  ])
+    .returning({ id: loans.id, borrower: loans.borrower });
+
+  // The repayments behind the repaid totals above (not paid into a wallet, so they touch no balance).
+  const loanId = (borrower: string) => seededLoans.find((l) => l.borrower === borrower)!.id;
+  await db.insert(loanPayments).values([
+    { userId, loanId: loanId("Minh Tran"), amount: 2_000_000, paidOn: addDays(today, -20) },
+    { userId, loanId: loanId("Tuan Do"), amount: 1_000_000, paidOn: addDays(today, -60) },
+    { userId, loanId: loanId("Tuan Do"), amount: 1_000_000, paidOn: addDays(today, -35) },
   ]);
+
 
   await db.insert(goals).values([
     { userId, name: "Emergency fund", targetAmount: 100_000_000, savedAmount: 46_000_000, color: "#1f5c4b", targetDate: null },

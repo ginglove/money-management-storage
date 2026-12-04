@@ -1,5 +1,13 @@
 import { isValidDateString } from "./dates";
 
+/** One repayment: what came back, when, and which wallet it was paid into (null: not recorded in a wallet). */
+export type LoanPayment = {
+  id: string;
+  amount: number;
+  paidOn: string;
+  accountName: string | null;
+};
+
 /** A loan as the API returns it. `dueOn` is null for an open-ended loan, which never triggers a reminder. */
 export type LoanRow = {
   id: string;
@@ -11,6 +19,11 @@ export type LoanRow = {
   dueOn: string | null;
   remindDaysBefore: number;
   note: string;
+  /** The wallet the money came out of, when the loan was recorded as a wallet expense. */
+  accountId: string | null;
+  accountName: string | null;
+  /** Repayments, newest first. Older loans may have a repaid total with no entries behind it. */
+  payments: LoanPayment[];
 };
 
 export type LoanStatusKind = "settled" | "overdue" | "due-today" | "due-soon" | "upcoming" | "open-ended";

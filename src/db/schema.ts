@@ -186,8 +186,9 @@ export const goals = pgTable(
 );
 
 /**
- * Money the user has lent to someone. A plain ledger: it does not move wallet balances. The
- * outstanding amount is `amount - repaidAmount`; the loan is settled when that reaches zero.
+ * Money the user has lent to someone. Lending from a wallet records a "Loan" expense in it, which is what
+ * moves the balance; repayments are tracked here only. The outstanding amount is `amount - repaidAmount`,
+ * and the loan is settled when that reaches zero.
  */
 export const loans = pgTable(
   "loans",
@@ -208,10 +209,38 @@ export const loans = pgTable(
     // How many days before the due date the reminder starts.
     remindDaysBefore: integer("remind_days_before").notNull().default(3),
     note: text("note").notNull().default(""),
+    // The wallet the money came out of, and the "Loan" expense recorded in it when the loan was made.
+    // Both are null for a loan that was not taken from a wallet. If the expense is deleted from the
+    // transactions list, `transactionId` is cleared and the loan stays.
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("loans_user_due_idx").on(t.userId, t.dueOn)],
+);
+
+/**
+ * One repayment of a loan. When it was paid into a wallet, `transactionId` is the income recorded there.
+ * `loans.repaidAmount` is kept equal to the sum of these (loans from before this table may start higher).
+ */
+export const loanPayments = pgTable(
+  "loan_payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    loanId: uuid("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "cascade" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("loan_payments_loan_idx").on(t.loanId, t.paidOn)],
 );
 
 export const schema = {
@@ -225,4 +254,5 @@ export const schema = {
   budgets,
   goals,
   loans,
+  loanPayments,
 };
